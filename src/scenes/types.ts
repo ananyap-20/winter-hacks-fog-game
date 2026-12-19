@@ -1,12 +1,14 @@
 import type * as THREE from "three";
 import type { Car } from "../drive/car";
 import type { FogRenderer } from "../drive/fog";
+import type { Road } from "../drive/road";
 
 // What every scene gets handed: the shared world it plays in.
 export interface SceneContext {
   scene: THREE.Scene;
   car: Car;
   fog: FogRenderer;
+  road: Road;
 }
 
 // One scene of the game. Each lives in its own folder in src/scenes/ and is listed in

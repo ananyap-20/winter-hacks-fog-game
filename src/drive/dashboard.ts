@@ -45,11 +45,12 @@ export class Dashboard {
     const now = performance.now();
     const dt = Math.min((now - this.lastTime) / 1000, 0.1);
     this.lastTime = now;
-    const target = engineRpm(speedKmh);
+    // The engine's own revs when the car gives them (they already ease), or a guess from the speed
+    const target = lamps.rpm ?? engineRpm(speedKmh);
     const before = this.rpm;
-    this.rpm += (target - this.rpm) * (1 - Math.exp(-dt / CONFIG.dashboard.revSettle));
+    this.rpm += (target - this.rpm) * (1 - Math.exp(-dt / (lamps.rpm !== undefined ? 0.05 : CONFIG.dashboard.revSettle)));
     const kmh = Math.round(speedKmh);
-    const lampKey = `${lamps.fog}${lamps.hazard}${lamps.hazardLit}${lamps.demist}`;
+    const lampKey = `${lamps.fog}${lamps.hazard}${lamps.hazardLit}${lamps.demist}${Math.round(lamps.heat * 40)}`;
     if (kmh === this.lastKmh && highBeam === this.lastHigh && lampKey === this.lastLamps && Math.abs(this.rpm - before) < 5) return;
     this.lastLamps = lampKey;
     this.lastKmh = kmh;
@@ -88,7 +89,7 @@ export class Dashboard {
 
     // ── Fuel and temperature, small, side by side in the middle. Decoration: they never change.
     smallDial(ctx, 143, 92, "E", "F", 0.62, 17);
-    smallDial(ctx, 177, 92, "C", "H", 0.4, 17);
+    smallDial(ctx, 177, 92, "C", "H", 0.4 + lamps.heat * 0.55, 17); // temperature: climbs when the engine overheats
 
     // ── Warning lights, all off: battery, oil, handbrake
     ctx.strokeStyle = UNLIT;
@@ -106,6 +107,15 @@ export class Dashboard {
     ctx.arc(184, 16, 5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillRect(183, 12, 2, 5);
+    // Engine temperature: a thermometer over waves, amber once the gauge is nearly at H
+    ctx.fillStyle = lamps.heat > 0.8 ? "#ff8a20" : UNLIT;
+    ctx.fillRect(206, 9, 2, 9);
+    ctx.fillRect(203, 11, 3, 1);
+    ctx.fillRect(203, 14, 3, 1);
+    ctx.fillRect(201, 19, 12, 1.5);
+    ctx.beginPath();
+    ctx.arc(207, 18, 2.2, 0, Math.PI * 2);
+    ctx.fill();
 
     // ── Beam indicators: low beam in green, high beam in blue
     drawBeamIcon(ctx, 148, 42, false, highBeam ? "#14301a" : "#3cff5a");
@@ -190,8 +200,10 @@ export interface Lamps {
   hazard: boolean;
   hazardLit: boolean; // the blink: on for half of each beat
   demist: boolean;
+  heat: number; // engine temperature, 0 normal to 1 the warning
+  rpm?: number; // engine revs
 }
-const NO_LAMPS: Lamps = { fog: false, hazard: false, hazardLit: false, demist: false };
+const NO_LAMPS: Lamps = { fog: false, hazard: false, hazardLit: false, demist: false, heat: 0 };
 
 // A lamp with three rays and a wavy line through them: the fog lamp symbol.
 function drawFogIcon(ctx: CanvasRenderingContext2D, x: number, y: number, color: string) {

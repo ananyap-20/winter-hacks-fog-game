@@ -82,7 +82,7 @@ body.in-menu #hud {
   visibility: hidden;
 }
 
-/* The briefing and the reaction test: black, quiet, one thing at a time */
+/* The briefing: black, quiet, one thing at a time */
 #start.dark {
   background: #000;
 }
@@ -104,21 +104,3 @@ body.in-menu #hud {
   color: #6a6f73;
 }
 
-#start .reaction-light {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: #2a1414;
-  margin-bottom: 28px;
-}
-
-#start .reaction-light.on {
-  background: #ff2a1a;
-  box-shadow: 0 0 26px 6px rgba(255, 50, 30, 0.6);
-}
-
-#start .reaction-text {
-  max-width: 60ch;
-  white-space: pre-line;
-  line-height: 1.8;
-}

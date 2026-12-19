@@ -9,6 +9,7 @@ import { Kit, roundedOutline } from "./interiorKit";
 // Colours are dusty and muted on purpose. The only bright things are the tail lamps, because those
 // are how the player spots the truck in the fog.
 export class Truck {
+  private indicatorMaterial = new THREE.MeshBasicMaterial();
   group = new THREE.Group();
   private lampMaterial = new THREE.MeshBasicMaterial();
   private lamps: THREE.Mesh[] = [];
@@ -127,7 +128,8 @@ export class Truck {
     for (const x of [-0.95, 0.95]) {
       k.rbox(0.36, 0.26, 0.1, 0.04, steel, x, 0.88, 0.02); // housing
       this.lamps.push(k.box(0.26, 0.17, 0.08, this.lampMaterial, x, 0.88, 0.07));
-      k.box(0.14, 0.05, 0.03, mat(0x4a3a14), x, 1.06, 0.06); // an indicator lens, off
+      // The indicator lenses. The left one (-x, seen from behind) blinks when it turns off the road
+      k.box(0.14, 0.05, 0.03, x < 0 ? this.indicatorMaterial : mat(0x4a3a14), x, 1.06, 0.06);
     }
 
     // ── Cab, at the front: seen from behind only at the top and sides of the load
@@ -174,6 +176,14 @@ export class Truck {
 
   place(x: number, z: number) {
     this.group.position.set(x, 0, z);
+    this.group.rotation.y = 0;
+    this.setIndicator(false);
+  }
+
+  // The left indicator: amber and bright enough to read through fog when lit
+  setIndicator(lit: boolean) {
+    if (lit) this.indicatorMaterial.color.setRGB(3.2, 1.5, 0.1);
+    else this.indicatorMaterial.color.setRGB(0.29, 0.23, 0.08);
   }
 
   // Moved out of the way instead of `visible = false`, which would switch off its

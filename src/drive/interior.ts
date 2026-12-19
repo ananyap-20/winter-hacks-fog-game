@@ -461,7 +461,8 @@ export function buildInterior(): Interior {
       const recessGeo = new THREE.ExtrudeGeometry(outline(0.95), { depth: 0.004, bevelEnabled: false, curveSegments: 6 });
       recessGeo.translate(0, 0, back + 0.0035);
       ck.mesh(recessGeo, black, 0, 0, 0);
-      ck.mesh(new THREE.ShapeGeometry(outline(0.88), 6), glass, 0, 0, back + 0.0078);
+      // The glass: mirrors.ts finds it by this tag and shows the road behind in it
+      ck.mesh(new THREE.ShapeGeometry(outline(0.88), 6), glass, 0, 0, back + 0.0078).userData.mirror = side < 0 ? "left" : "right";
     }
   }
 

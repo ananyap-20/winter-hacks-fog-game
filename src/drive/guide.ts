@@ -5,15 +5,19 @@ import type { Car } from "./car";
 import { CONFIG } from "./config";
 import type { Encounter } from "./encounter";
 import type { FogRenderer } from "./fog";
-import { reactionForStopping } from "./runLog";
 
 // The guided drive: after the first rewind, the same road, one task at a time. The car starts too
-// fast, on high beam, with the windscreen misting. Each task waits until it's done, and the trucks
+// fast and on high beam; the windscreen mists up just before the demister task. Each task waits until it's done, and the trucks
 // wait until the player is ready for them. Words in src/story/guide.ts, numbers in CONFIG.guide.
 type StageId = keyof typeof GUIDE.stages;
 const ORDER: StageId[] = [
-  "slow", "lowBeam", "fogLamps", "demist", "steady", "distance", "brake", "hazards", "pullAway", "patch", "slowTruck",
+  "slow", "lowBeam", "fogLamps", "demist", "steady", "distance", "brake", "hazards", "pullAway", "patch",
+  "pileup", "pileupHazards", "pileupWait", "pileupGo",
+  "tractor", "tractorPass", "trouble", "pullIn", "parkHazards", "dhabaWait", "dhabaGo",
+  "slowTruck",
 ];
+// The tasks during which the next event on the road may come (the rest hold it back)
+const LETS_TRAFFIC_COME: StageId[] = ["distance", "pileup", "tractor", "trouble", "slowTruck"];
 
 export class Guide {
   private active = false;
@@ -24,8 +28,12 @@ export class Guide {
   private patchT = 0; // seconds into the fog patch
   private done = false;
   private ticked = new Set<number>(); // finished tasks, by index into ORDER
+  private listHidden = false;
   private showing = false; // the current task's instruction is on screen
   private list = document.createElement("div");
+  // Where the guide was at the encounter's last checkpoint, and which put-back it has seen
+  private saved: { stage: number; ticked: Set<number> } | null = null;
+  private seenRestores = 0;
 
   constructor(
     private car: Car,
@@ -36,6 +44,17 @@ export class Guide {
       "position: fixed; left: 18px; top: 16px; pointer-events: none; font-family: monospace; font-size: 13px;" +
       "line-height: 1.7; color: #cfd3d6; text-shadow: 0 0 4px #000; white-space: pre; display: none;";
     document.body.insertBefore(this.list, document.getElementById("start"));
+  }
+
+  // Every task done: the ending can start
+  get complete() {
+    return this.done;
+  }
+
+  // Take the task list off the screen (the ending)
+  hideList() {
+    this.listHidden = true;
+    this.list.style.display = "none";
   }
 
   // Low-beam visibility for the fog, or null to leave it to the trip plan.
@@ -50,9 +69,9 @@ export class Guide {
     return this.stage >= 0 && this.stage < ORDER.length ? ORDER[this.stage] : null;
   }
 
-  // The fastest speed that stops inside the low-beam visibility, with the player's own reaction time
+  // The fastest speed that stops inside the low-beam visibility (IRC 66's 2.5 s to react)
   private safeKmh(lowBeamMetres: number) {
-    return Math.floor(maxSafeSpeedKmh(lowBeamMetres, { reactionTimeS: reactionForStopping() }));
+    return Math.floor(maxSafeSpeedKmh(lowBeamMetres));
   }
 
   update(dt: number) {
@@ -64,11 +83,26 @@ export class Guide {
     // A new guided drive starts when the rewind hands over the road
     if (e.attempt >= GUIDE.guidedFromTry && e.attempt !== this.forAttempt && e.driving) this.begin();
     if (!this.active) return;
-    e.hold = this.id !== "distance" && this.id !== "slowTruck";
+    // A crash rewound to the last checkpoint: back to that task, with the list as it was then
+    if (e.restores !== this.seenRestores) {
+      this.seenRestores = e.restores;
+      if (this.saved) {
+        this.stage = this.saved.stage;
+        this.ticked = new Set(this.saved.ticked);
+        this.done = false;
+        this.showing = false;
+        this.held = 0;
+        this.patchT = 0;
+        this.wait = 0;
+        hideHint();
+      }
+    }
+    e.hold = !LETS_TRAFFIC_COME.includes(this.id as StageId);
     // The drive ends when the slow truck turns off: tick the last task
     if (this.id === "slowTruck" && e.state === "finished" && !this.done) this.finishNow();
     if (!e.driving) {
       hideHint();
+      this.list.style.display = "none"; // the crash, replay and rewind have the screen
       return;
     }
     if (dt === 0) return;
@@ -102,6 +136,12 @@ export class Guide {
         break;
       case "demist":
         finished = car.demister && car.mist.level < G.mistClear;
+        if (!finished && !this.showing && car.mist.level < G.startMist) {
+          // The windscreen mists over first, then the task shows
+          car.mist.level = Math.min(G.startMist, car.mist.level + (G.startMist * dt) / G.mistBuild);
+          return hideHint();
+        }
+        car.mist.rising = true; // from here on it mists up again if the demister goes off
         break;
       case "steady":
         this.held = kmh <= safe + G.marginKmh && kmh >= G.steadyMinKmh && !inOtherLane ? this.held + dt : 0;
@@ -139,6 +179,86 @@ export class Guide {
         finished = this.patchT > G.patchClearSeconds + G.patchWallSeconds && !urgent;
         break;
       }
+      case "pileup": {
+        const gap = e.pileupGap;
+        if (gap === Infinity && e.state !== "pileup") {
+          // You went round it (the guide said not to): on with the drive, no ticks
+          if (this.showing) this.skipPileup();
+          return hideHint();
+        }
+        if (!this.showing && gap > CONFIG.pileup.showWithin) return hideHint();
+        finished = kmh < 1;
+        if (finished && gap < CONFIG.pileup.stopBack) {
+          // Stopped, but too close: say so, and give it time to be read
+          this.finishNow();
+          this.wait = 3.5;
+          showHint(GUIDE.tooClosePileup, 3);
+          return;
+        }
+        break;
+      }
+      case "pileupHazards":
+      case "pileupWait":
+        if (e.state !== "pileup") {
+          this.skipPileup();
+          return hideHint();
+        }
+        if (kmh > 3) urgent = GUIDE.stages.pileupWait.text;
+        if (id === "pileupHazards") finished = car.hazards;
+        else {
+          this.held = kmh < 1 ? this.held + dt : 0;
+          if (e.followerStopped) this.patchT += dt; // reused: seconds since the car behind stopped
+          if (e.followerStopped && !urgent) urgent = GUIDE.followerStopped;
+          if (this.patchT > CONFIG.pileup.waitSeconds || this.held > CONFIG.pileup.waitMax) {
+            e.clearPileup();
+            finished = true;
+          }
+        }
+        break;
+      case "pileupGo":
+        finished = kmh > G.pullAwayKmh && !car.hazards;
+        break;
+      case "tractor": {
+        const gap = e.tractorGap;
+        if (gap === Infinity && e.state !== "tractorAhead" && e.state !== "waiting") {
+          // You overtook it (into the other lane, in fog): on with the drive, no ticks
+          this.skipTo("trouble");
+          return hideHint();
+        }
+        if (!this.showing && gap > CONFIG.tractor.showWithin) return hideHint();
+        if (inOtherLane) urgent = GUIDE.backInLane;
+        finished = e.state === "tractorPulling";
+        break;
+      }
+      case "tractorPass":
+        if (kmh > G.passKmh) urgent = GUIDE.passSlowly;
+        finished = e.tractorGap === Infinity;
+        break;
+      case "trouble":
+        if (e.state !== "trouble") return hideHint(); // not yet
+        if (!this.showing && car.heat < CONFIG.trouble.dhabaAtHeat) return hideHint(); // let the gauge climb first
+        if (kmh < 1 && !e.offRoad) urgent = GUIDE.notOnRoad;
+        finished = e.dhabaGap < CONFIG.trouble.showDhabaWithin || e.offRoad;
+        break;
+      case "pullIn":
+        const pullingOff = car.laneX < CONFIG.road.laneX - 0.5;
+        if (e.dhabaGap < -CONFIG.dhaba.length + 12 && !pullingOff) urgent = GUIDE.missedDhaba;
+        else if (kmh < 1 && !e.offRoad) urgent = GUIDE.notOnRoad;
+        finished = e.state === "parked";
+        break;
+      case "parkHazards":
+        finished = car.hazards;
+        break;
+      case "dhabaWait":
+        this.held = kmh < 1 && car.hazards ? this.held + dt : 0;
+        if (this.held > CONFIG.trouble.waitSeconds) {
+          e.dhabaWaited();
+          finished = true;
+        }
+        break;
+      case "dhabaGo":
+        finished = e.state === "waiting" && !car.hazards;
+        break;
       case "slowTruck":
         if (!this.showing && e.slowGap > this.fog.visibility && e.state !== "slowLeaving") return hideHint();
         if (inOtherLane) urgent = GUIDE.backInLane;
@@ -157,12 +277,15 @@ export class Guide {
     this.stage = -1;
     this.done = false;
     this.ticked.clear();
+    this.saved = null;
+    this.seenRestores = this.encounter.restores;
     this.wait = G.introSeconds;
-    // The opening: too fast, on high beam, windscreen misting, and no traffic yet
+    // The opening: too fast, on high beam, a clear windscreen, and no traffic yet
     this.car.speed = G.startKmh / 3.6;
     this.car.cruise = true;
     this.car.setHighBeam(true);
-    this.car.mist.level = G.startMist;
+    this.car.mist.level = 0;
+    this.car.mist.rising = false;
     showHint(GUIDE.intro, G.introSeconds);
   }
 
@@ -193,12 +316,29 @@ export class Guide {
       lowBeam: !car.highBeam,
       fogLamps: car.fogLamps,
       demist: car.demister && car.mist.level < CONFIG.guide.mistClear,
+      pileupHazards: car.hazards,
+      parkHazards: car.hazards,
     };
     const id = this.id;
     if (id && already[id]) {
       this.ticked.add(this.stage);
       this.next();
+      return;
     }
+    // The start of a task: a crash from here on comes back here (if the road is clear right now)
+    if (id && this.encounter.saveCheckpoint()) this.saved = { stage: this.stage, ticked: new Set(this.ticked) };
+  }
+
+  // Past the pile-up without stopping: on to the tractor, leaving those tasks unticked
+  private skipPileup() {
+    this.skipTo("tractor");
+  }
+
+  private skipTo(id: StageId) {
+    this.showing = false;
+    this.stage = ORDER.indexOf(id);
+    this.held = 0;
+    this.patchT = 0;
   }
 
   private text(id: StageId) {
@@ -216,7 +356,7 @@ export class Guide {
       else if (i === this.stage && this.showing) lines.push(`> ${GUIDE.stages[id].label}`);
     });
     this.list.textContent = lines.join("\n");
-    this.list.style.display = this.active ? "block" : "none";
+    this.list.style.display = this.active && !this.listHidden ? "block" : "none";
   }
 
   dispose() {

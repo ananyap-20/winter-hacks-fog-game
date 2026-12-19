@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { roadOffset } from "./bend";
 import { frictionCoefficient, maxSafeSpeedKmh, stoppingBreakdown, IRC_REACTION_TIME_S } from "../../shared/stopping";
 import { CONFIG } from "./config";
 import { TrafficCar } from "./vehicles";
@@ -92,7 +93,7 @@ export class GhostReplay {
   }
 
   // Lay the moment out from above. startZ: where the front of the player's car was. truck: placed
-  // `visibilityM` ahead of it. reactionTimeS: the player's own, once the reaction test exists.
+  // `visibilityM` ahead of it. reactionTimeS: optional, IRC 66's 2.5 s by default.
   start(startZ: number, visibilityM: number, truck: { place(x: number, z: number): void }, reactionTimeS?: number) {
     this.active = true;
     this.ready = false;
@@ -147,7 +148,6 @@ export class GhostReplay {
     for (let i = this.runs.length; i < this.ghosts.length; i++) this.ghosts[i].hide();
 
     this.baseText = `${fill(GHOSTS.title, { vis: Math.round(visibilityM) })}\n${fill(GHOSTS.reactionLine, { react: reactS.toFixed(1) })}`;
-    if (reactionTimeS !== undefined) this.baseText = this.baseText.replace(/\n.*$/, `\n${fill(GHOSTS.reactionLineYours, { react: reactS.toFixed(1) })}`);
     this.text.textContent = this.baseText;
     this.text.style.opacity = "1";
     this.tags.style.display = "block";
@@ -232,7 +232,10 @@ export class GhostReplay {
   private placeTags() {
     const p = new THREE.Vector3();
     this.runs.forEach((r, i) => {
-      p.set(r.ghost.group.position.x, 2 + i * CONFIG.replay.tagRise, r.ghost.group.position.z).project(this.camera);
+      // Bent like the road is drawn (see bend.ts), so the tag stays over its car
+      const g = r.ghost.group.position;
+      const bend = roadOffset(g.z, this.camera.position.z);
+      p.set(g.x + bend.x, 2 + i * CONFIG.replay.tagRise + bend.y, g.z).project(this.camera);
       r.tag.style.left = `${((p.x + 1) / 2) * window.innerWidth}px`;
       r.tag.style.top = `${((1 - p.y) / 2) * window.innerHeight}px`;
     });

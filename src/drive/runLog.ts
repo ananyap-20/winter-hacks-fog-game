@@ -2,7 +2,6 @@ import type { BrakeEvent, RunSummary } from "../../shared/types";
 import { api } from "../api";
 import { compareGuess } from "../stats";
 import { stoppingDistanceM } from "../../shared/stopping";
-import { CONFIG } from "./config";
 
 // What the sim records during a drive, and sends to the API when the braking truck event ends.
 // The shape is Ishaan's RunSummary (shared/types.ts), plus two fields the team still has to add there:
@@ -28,19 +27,6 @@ try {
   if (fromUrl) setGuess(Number(fromUrl));
 } catch {
   // no window: nothing to read
-}
-
-// The player's reaction time from the test before the drive, in seconds, or null if they skipped it.
-// The run summary sends it as measured. Stopping distances use it plus CONFIG.reaction.marginS.
-let reactionS: number | null = null;
-
-export function setReactionTime(seconds: number | null) {
-  reactionS = seconds;
-}
-
-// The reaction time to use for stopping distances, or undefined for the IRC standard's 2.5 s.
-export function reactionForStopping(): number | undefined {
-  return reactionS === null ? undefined : reactionS + CONFIG.reaction.marginS;
 }
 
 const MAX_SAMPLES = 600;
@@ -78,7 +64,7 @@ export class RunLog {
   // How far a car needs to stop from this speed: reaction distance plus braking distance, from
   // Ishaan's shared/stopping.ts (IRC 66), so the crash screen, the replay and the planner agree.
   static needed(kmh: number): number {
-    return stoppingDistanceM(Math.max(kmh, 0), { reactionTimeS: reactionForStopping() });
+    return stoppingDistanceM(Math.max(kmh, 0));
   }
 
   // Build and send the summary when the braking truck event ends.
@@ -97,7 +83,7 @@ export class RunLog {
       roadCondition: "dry",
       guessM,
       actualStopM: actual,
-      measuredReactionTimeS: reactionS === null ? null : Math.round(reactionS * 1000) / 1000,
+      measuredReactionTimeS: null, // there's no reaction test any more; kept so the API's shape doesn't change
       speedSamples: this.samples.slice(),
       beamSeconds: { low: Math.round(this.low), high: Math.round(this.high) },
       phoneGlances: 0, // the phone isn't built

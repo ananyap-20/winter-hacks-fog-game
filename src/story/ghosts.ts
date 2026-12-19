@@ -2,9 +2,12 @@
 // {braces} are filled in. Change them freely.
 export const GHOSTS = {
   replayButton: "watch the replay",
+  // The replay of what happened, from behind your car
+  playbackLabel: "REPLAY",
+  playbackSpeed: "your speed: {kmh} km/h",
+  playbackBrake: "the brake lights came on {m} m ahead of you",
   title: "The truck is where your lights reached: {vis} m.",
   reactionLine: "Each car takes {react} s to react, then brakes. Stopping distances from IRC 66.",
-  reactionLineYours: "Each car reacts in {react} s: your own time from the test, plus a margin. Stopping distances from IRC 66.",
   stopsShort: "{kmh} km/h: stops {m} m short",
   stopsJustShort: "{kmh} km/h: stops just short",
   hits: "{kmh} km/h: hits it at {impact} km/h",

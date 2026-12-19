@@ -1,16 +1,11 @@
 import "./menu.css";
 import { MENU } from "../story/menu";
-import { REACTION } from "../story/reaction";
-import { CONFIG } from "../drive/config";
-import { setReactionTime } from "../drive/runLog";
 
 // The start of the game, and the pause screen you get when you press Esc.
-//   title screen -> "start driving" -> black, a short briefing -> the reaction test -> "press S to drive"
+//   title screen -> "start driving" -> black, a short briefing -> "press S to drive"
 //   -> the screen fades up from black into the car.
-// None of it needs the game running, so the reaction test works before the mouse is locked.
 // The game itself only runs while `playing` is true.
-type Step = "title" | "briefing" | "reaction" | "ready" | "game";
-type Trial = "intro" | "waiting" | "lit" | "between";
+type Step = "title" | "briefing" | "ready" | "game";
 
 export class Menu {
   playing = false;
@@ -20,13 +15,6 @@ export class Menu {
   private step: Step = "title";
   private started = false; // the drive has begun at least once: Esc now shows the pause screen
   private timers: number[] = [];
-
-  // The reaction test
-  private trial: Trial = "intro";
-  private litAt = 0;
-  private times: number[] = [];
-  private light = document.createElement("div");
-  private text = document.createElement("div");
 
   constructor(private canvas: HTMLCanvasElement) {
     this.fade.style.cssText =
@@ -72,12 +60,12 @@ export class Menu {
   private render() {
     document.body.classList.toggle("in-menu", !this.playing);
     this.root.style.display = this.playing ? "none" : "flex";
-    this.root.classList.toggle("dark", this.step === "briefing" || this.step === "reaction" || this.step === "ready");
+    this.root.classList.toggle("dark", this.step === "briefing" || this.step === "ready");
     if (this.playing) return;
 
     if (this.started) return this.renderPause();
     if (this.step === "title") return this.renderTitle();
-    // The briefing, the test and "ready" draw themselves as they go
+    // The briefing and "ready" draw themselves as they go
   }
 
   private renderTitle() {
@@ -106,7 +94,7 @@ export class Menu {
     return controls;
   }
 
-  // Black, then the briefing lines one at a time, then the reaction test
+  // Black, then the briefing lines one at a time, then the button to drive
   private startBriefing() {
     this.step = "briefing";
     this.render();
@@ -118,76 +106,20 @@ export class Menu {
       this.later(MENU.briefingFirst + i * MENU.briefingEach, () => p.classList.add("shown"));
     });
     const skip = this.make("div", "hint", MENU.skipHint);
+    skip.id = "skip-hint";
     this.root.append(skip);
-    this.later(MENU.briefingFirst + MENU.briefing.length * MENU.briefingEach + MENU.briefingHold, () => this.startReaction());
+    this.later(MENU.briefingFirst + MENU.briefing.length * MENU.briefingEach + MENU.briefingHold, () => this.ready());
   }
 
-  private startReaction() {
+  // The last screen before the drive, under the briefing: S, Enter or the button locks the mouse and
+  // starts it. Skipping the briefing shows all its lines at once.
+  private ready() {
     if (this.step !== "briefing") return;
     this.timers.forEach(clearTimeout);
     this.timers = [];
-    this.step = "reaction";
-    this.trial = "intro";
-    this.times = [];
-    this.light.className = "reaction-light";
-    this.text.className = "reaction-text";
-    this.text.textContent = REACTION.intro;
-    this.setLight(false);
-    this.root.replaceChildren(this.light, this.text);
-    this.render();
-  }
-
-  private setLight(on: boolean) {
-    this.light.classList.toggle("on", on);
-  }
-
-  private nextTrial() {
-    const R = CONFIG.reaction;
-    if (this.times.length >= R.trials) return this.showResult();
-    this.trial = "waiting";
-    this.setLight(false);
-    this.text.textContent = REACTION.wait;
-    this.later(R.waitMin + Math.random() * (R.waitMax - R.waitMin), () => {
-      if (this.step !== "reaction" || this.trial !== "waiting") return;
-      this.trial = "lit";
-      this.setLight(true);
-      this.litAt = performance.now();
-      const shownAt = this.litAt;
-      this.later(R.tooSlow, () => {
-        if (this.trial === "lit" && this.litAt === shownAt) this.afterTrial(REACTION.tooSlow);
-      });
-    });
-  }
-
-  private afterTrial(message: string) {
-    this.trial = "between";
-    this.setLight(false);
-    this.text.textContent = message;
-    this.later(1.1, () => {
-      if (this.step === "reaction") this.nextTrial();
-    });
-  }
-
-  private showResult() {
-    const raw = this.times.reduce((a, b) => a + b, 0) / this.times.length;
-    setReactionTime(raw);
-    this.text.textContent = REACTION.result
-      .replace("{raw}", raw.toFixed(2))
-      .replace("{n}", String(this.times.length))
-      .replace("{margin}", CONFIG.reaction.marginS.toFixed(1))
-      .replace("{total}", (raw + CONFIG.reaction.marginS).toFixed(2));
-    this.ready();
-  }
-
-  // The last screen before the drive: S, Enter or the button locks the mouse and starts it
-  private ready(skipped = false) {
-    this.timers.forEach(clearTimeout);
-    this.timers = [];
     this.step = "ready";
-    if (skipped) {
-      setReactionTime(null);
-      this.root.replaceChildren(this.make("p", "reaction-text", REACTION.skipped));
-    }
+    this.root.querySelectorAll(".line").forEach((p) => p.classList.add("shown"));
+    this.root.querySelector("#skip-hint")?.remove();
     const button = this.make("button", "", MENU.drive);
     button.addEventListener("click", () => this.lock());
     this.root.append(button);
@@ -197,22 +129,12 @@ export class Menu {
   private onKey(e: KeyboardEvent) {
     if (this.playing || e.repeat) return;
     if (this.step === "briefing" && (e.code === "Enter" || e.code === "Space" || e.code === "KeyS")) {
-      this.startReaction();
+      this.ready();
       return;
     }
     if (this.step === "ready" && (e.code === "KeyS" || e.code === "Enter")) {
       this.lock(); // a key press counts as a user gesture, so the browser allows the lock
       return;
-    }
-    if (this.step !== "reaction") return;
-    if (e.code === "Enter") return this.ready(true);
-    if (e.code !== "KeyS") return;
-    if (this.trial === "intro") this.nextTrial();
-    else if (this.trial === "waiting") this.afterTrial(REACTION.tooEarly);
-    else if (this.trial === "lit") {
-      const s = (performance.now() - this.litAt) / 1000;
-      this.times.push(s);
-      this.afterTrial(REACTION.trial.replace("{s}", s.toFixed(2)));
     }
   }
 }

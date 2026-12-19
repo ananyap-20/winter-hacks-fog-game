@@ -7,7 +7,7 @@ export const MENU = {
   start: "start driving",
   footer: "best with headphones",
 
-  // After "start driving": black, then these lines one at a time, then the reaction test
+  // After "start driving": black, then these lines one at a time, then the button to drive
   briefing: [
     "Delhi to Karnal, on NH-44.",
     "Saturday, 11:10 at night. Dense fog on the highway.",
@@ -15,7 +15,7 @@ export const MENU = {
   ],
   briefingFirst: 0.8, // seconds before the first line
   briefingEach: 1.6, // seconds between lines
-  briefingHold: 1.4, // after the last line, before the reaction test
+  briefingHold: 1.4, // after the last line, before the button to drive
   skipHint: "press S to skip",
   drive: "start the drive",
   fadeInSeconds: 2.2, // the fade up from black into the car

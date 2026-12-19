@@ -33,10 +33,23 @@ export class Recorder {
     return this.t;
   }
 
-  // The frame at `progress`: 0 = the end of the drive, 1 = the start.
-  at(progress: number): Frame {
-    const i = Math.round((1 - progress) * (this.frames.length - 1));
-    return this.frames[Math.min(Math.max(i, 0), this.frames.length - 1)];
+  // The frame at `progress`: 0 = the end of the drive, 1 = frame `from` (the start, or a checkpoint).
+  at(progress: number, from = 0): Frame {
+    const last = this.frames.length - 1;
+    const i = Math.round(from + (1 - progress) * (last - from));
+    return this.frames[Math.min(Math.max(i, 0), last)];
+  }
+
+  // Seconds of drive from frame `from` to the end
+  since(from: number) {
+    const f = this.frames[Math.min(from, this.frames.length - 1)];
+    return f ? this.t - f.t : this.t;
+  }
+
+  // Forget everything after frame `n` (back at a checkpoint)
+  truncate(n: number) {
+    this.frames.length = Math.min(n, this.frames.length);
+    this.t = this.frames.length ? this.frames[this.frames.length - 1].t : 0;
   }
 }
 

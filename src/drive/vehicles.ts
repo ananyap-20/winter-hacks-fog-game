@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Kit } from "./interiorKit";
+import { CONFIG } from "./config";
 
 // An ordinary car on the road: dark, low, with two headlamps. Used for the cars that come the other
 // way, and for the one that comes up behind you. It is a plain shape on purpose: in the fog you see
@@ -8,6 +9,8 @@ import { Kit } from "./interiorKit";
 export class TrafficCar {
   group = new THREE.Group();
   readonly length = 3.8;
+  private lamp = new THREE.MeshBasicMaterial();
+  private flashT = -1; // seconds into a headlight flash, or -1
 
   constructor() {
     const mat = (color: number) => new THREE.MeshLambertMaterial({ color });
@@ -16,8 +19,8 @@ export class TrafficCar {
     const glass = mat(0x0b1013);
     const rubber = mat(0x0b0b0c);
     // Bright white, above 1 so it shines through fog like a lamp
-    const lamp = new THREE.MeshBasicMaterial();
-    lamp.color.setRGB(16, 14.4, 11);
+    const lamp = this.lamp;
+    this.setLamps(1);
     const tail = new THREE.MeshBasicMaterial();
     tail.color.setRGB(2.2, 0.06, 0.03);
 
@@ -32,6 +35,28 @@ export class TrafficCar {
       k.box(0.24, 0.12, 0.05, tail, x, 0.72, 1.9); // tail lamps at the back
     }
     this.hide();
+  }
+
+  // Headlamp brightness: 1 dipped, more on high beam
+  private setLamps(f: number) {
+    this.lamp.color.setRGB(16 * f, 14.4 * f, 11 * f);
+  }
+
+  // Flash the headlights: high beam on and off twice ("I've seen you")
+  flash() {
+    this.flashT = 0;
+  }
+
+  update(dt: number) {
+    if (this.flashT < 0) return;
+    this.flashT += dt;
+    const F = CONFIG.traffic.flash;
+    const beat = Math.floor(this.flashT / F.beat); // on, off, on, off...
+    this.setLamps(beat % 2 === 0 ? F.bright : 1);
+    if (beat >= F.times * 2) {
+      this.flashT = -1;
+      this.setLamps(1);
+    }
   }
 
   place(x: number, z: number, facing: "away" | "towards") {

@@ -201,7 +201,7 @@ export function buildDetails(g: THREE.Group, { dx, wsTilt, wsBottom, lift }: Fra
   // ── Rear-view mirror, turned towards the driver, with prayer beads hanging from it
   k.box(0.02, 0.07, 0.02, trim, 0, 1.43, -0.335); // hangs from the strip above the glass
   const mirror = k.rbox(0.22, 0.065, 0.03, 0.012, trim, 0, 1.38, -0.355, [0, 0.18, 0]);
-  k.on(mirror).box(0.2, 0.05, 0.004, glowMat(d.mirrorGlass, 1.3), 0, 0, 0.016);
+  k.on(mirror).box(0.2, 0.05, 0.004, glowMat(d.mirrorGlass, 1.3), 0, 0, 0.016).userData.mirror = "rear"; // see mirrors.ts
 
   const beads = new THREE.Group(); // swings from where it's tied, under the mirror
   k.add(beads, 0, 1.35, -0.345);

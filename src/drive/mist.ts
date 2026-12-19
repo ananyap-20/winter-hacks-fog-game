@@ -15,6 +15,7 @@ const halfWidth = (s: number) => 0.79 - 0.12 * s + 0.012 * Math.sin(Math.PI * s)
 export class Mist {
   mesh: THREE.Mesh;
   level = 0; // 0 = clear, 1 = fully misted
+  rising = true; // false: it doesn't build up by itself (the guided drive builds it when it wants)
   private material: THREE.MeshBasicMaterial;
 
   constructor() {
@@ -58,7 +59,8 @@ export class Mist {
 
   update(dt: number, demister: boolean) {
     const m = CONFIG.mist;
-    this.level += demister ? -dt / m.clearSeconds : dt / m.riseSeconds;
+    if (demister) this.level -= dt / m.clearSeconds;
+    else if (this.rising) this.level += dt / m.riseSeconds;
     this.level = Math.min(Math.max(this.level, 0), 1);
     // Slow to be noticed at first, then it closes in
     this.material.opacity = Math.pow(this.level, 1.3) * m.maxOpacity;
@@ -67,6 +69,7 @@ export class Mist {
 
   reset() {
     this.level = 0;
+    this.rising = true;
     this.material.opacity = 0;
     this.mesh.visible = false;
   }

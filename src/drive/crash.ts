@@ -1,3 +1,4 @@
+import { crashSound } from "../audio/cabin";
 import { CONFIG } from "./config";
 import { REWIND } from "../story/rewind";
 import { HAZARDS } from "../story/hazards";
@@ -134,36 +135,7 @@ this.detail.style.cssText = "font-size: 14px; line-height: 1.8; color: #9ba0a4; 
   }
 }
 
-// A low thump plus a burst of noise, generated in code so we don't need a sound file yet.
+// The crash itself: a heavy, muffled thud (src/audio/cabin.ts)
 function playBang() {
-  const ctx = new AudioContext();
-  const now = ctx.currentTime;
-  const volume = CONFIG.crash.volume;
-
-  const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) {
-    samples[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.16));
-  }
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-  const filter = ctx.createBiquadFilter();
-  filter.type = "lowpass";
-  filter.frequency.value = 1800;
-  const noiseGain = ctx.createGain();
-  noiseGain.gain.value = volume;
-  noise.connect(filter).connect(noiseGain).connect(ctx.destination);
-
-  const thump = ctx.createOscillator();
-  thump.frequency.setValueAtTime(90, now);
-  thump.frequency.exponentialRampToValueAtTime(35, now + 0.4);
-  const thumpGain = ctx.createGain();
-  thumpGain.gain.setValueAtTime(volume, now);
-  thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-  thump.connect(thumpGain).connect(ctx.destination);
-
-  noise.start();
-  thump.start();
-  thump.stop(now + 0.7);
-  setTimeout(() => void ctx.close(), 1500);
+  crashSound(CONFIG.crash.volume);
 }

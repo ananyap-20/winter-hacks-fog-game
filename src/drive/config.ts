@@ -89,6 +89,58 @@ export const CONFIG = {
     brakeDecel: 7.0, // m/s² while holding S
     coastDecel: 0.5, // m/s² when no key is held
     startSpeedKmh: 40,
+    // How the body moves (see Car.moveBody)
+    body: {
+      dive: 0.0055, // radians of nose-down per m/s² of braking: 7 m/s² is about 2 degrees
+      maxSquat: 2.5, // m/s²: speeding up tips it back only this much
+      drop: 1.4, // metres the front drops per radian of dive
+      lean: 1.6, // metres you're thrown forward per radian of dive
+      stiffness: 45,
+      damping: 6.5, // a little rebound when you let off the brake
+    },
+  },
+
+  // The engine (gearbox.ts) and its sound (src/audio/engine.ts)
+  engine: {
+    character: "petrol" as "petrol" | "diesel", // which engine below the car has
+    wheelRadius: 0.29, // metres
+    ratios: [3.55, 1.95, 1.28, 0.97, 0.78], // five gears
+    finalDrive: 4.1,
+    shiftTime: 0.4, // seconds a gear change takes
+    shiftCooldown: 0.9, // seconds before it will change again
+    clutchKmh: 12, // below this in first, the clutch slips
+    rpmSettle: 0.09, // seconds for the revs to follow
+    loadSettle: 0.12, // seconds for the throttle to come on and off
+    cruiseLoad: 0.3, // how much throttle holding a steady speed takes
+    // The two engines. upshift: rpm it changes up at, gentle on the throttle then floored. downshift:
+    // rpm it changes down at, coasting then floored (and when braking). loops: the revs each engine
+    // loop is made at. pipeMs: the exhaust pipe's echo (longer = deeper). muffler: Hz it lets through,
+    // coasting then pulling. knock: diesel clatter. drive: how hard pulling is pushed into grit.
+    petrol: {
+      idleRpm: 850, redline: 6000, launchRpm: 2000,
+      upshift: [2500, 3800], downshift: [1250, 1900],
+      loops: [850, 1500, 2300, 3200, 4300],
+      pipeMs: 9, muffler: [650, 1400], knock: 0, drive: 2.2, rasp: 0.5,
+    },
+    diesel: {
+      idleRpm: 780, redline: 4500, launchRpm: 1500,
+      upshift: [1900, 3000], downshift: [1100, 1600],
+      loops: [780, 1300, 1900, 2600, 3400],
+      pipeMs: 13, muffler: [500, 1000], knock: 0.9, drive: 1.5, rasp: 0.2,
+    },
+    sound: {
+      volume: 0.22,
+      coastLevel: 0.7, // coasting loops against pulling ones
+      cabinLow: [800, 2600], // Hz the cabin lets through: gentle and low revs, then pushed hard
+      cabinEcho: 0.28, // the little reverb of being inside a car
+      intake: 0.3, // the hiss of air in, when you push it
+      whine: 0.01, // the gearbox
+      road: 0.45, // the deep rumble of the tyres
+      tyres: 0.05, // their hiss
+      wind: 0.25,
+      clunk: 0.12, // a gear change
+      fadeIn: 0.5, // seconds the engine takes to come up when it starts being heard
+    },
   },
 
   road: {
@@ -101,7 +153,45 @@ export const CONFIG = {
     dashPeriod: 10,
     // Distance between the white posts at the roadside.
     postSpacing: 20,
-    treesPerSegment: 2,
+    treesPerSegment: 8, // most are shown; a few stretches are open fields
+    bushesPerSegment: 6,
+    shoulder: 1.6, // metres of dirt shoulder each side
+    poleEvery: 2, // an electricity pole every this many segments
+    milestoneEvery: 10,
+  },
+
+  // The one broken stretch of potholes, put just ahead of the braking truck (see damage.ts)
+  damage: {
+    length: 30, // metres of bad road
+    count: 9, // potholes in it
+    radius: [0.5, 0.9], // metres across the road
+    stretch: 2.6, // drawn this many times longer along the road than across, so they read from the seat
+    seed: 4242, // the same layout every drive
+    grace: 4, // seconds after the truck is through before it can brake for being close
+    lead: 26, // metres ahead of the truck's front where it starts, when the truck settles in front of you
+    // Bodies on springs: how stiff and how damped (a little bouncy, like an old car)
+    spring: { stiffness: 70, damping: 8 },
+    // How hard one wheel dropping in kicks the body: m/s down, rad/s of pitch and of roll
+    kick: { heave: 0.7, pitch: 0.5, roll: 1.25 },
+    slowPerHit: 0.55, // m/s your car loses hitting a deep pothole at speed
+    creepKmh: 15, // trucks and cars slow to this through the broken stretch
+    creepDecel: 3.5, // m/s² they slow down at
+    creepAccel: 1.2, // m/s² they speed up again at
+    lookAhead: 22, // metres ahead they look for it
+  },
+
+  // Bends and hills, added in the shader (see bend.ts). Each wave: [metres, length, phase].
+  // A wave of height A and length L bends the road by about A / L² per metre: keep it gentle.
+  bend: {
+    side: [
+      [14, 120, 0],
+      [5, 52, 1.3],
+      [1.6, 27, 2.2],
+    ],
+    height: [
+      [3.5, 85, 0.6],
+      [0.8, 31, 2.0],
+    ],
   },
 
   // The driver sits on the right side of the car (right-hand drive).
@@ -250,12 +340,17 @@ export const CONFIG = {
   // Fog lamps (F): two low, wide lamps under the bumper. With low beam they let you see a bit further.
   // They don't help on high beam, which is still the worst choice.
   fogLamps: {
-    visibilityBoost: 0.3, // 0.3 = see 30% further on low beam
-    intensity: 70,
-    distance: 26,
-    angle: 0.9,
-    penumbra: 0.9,
-    aimDistance: 9, // metres ahead where they hit the road
+    visibilityBoost: 0.6, // 0.6 = see 60% further on low beam
+    intensity: 220,
+    distance: 42,
+    angle: 1.15, // wide, to light the verges
+    penumbra: 0.8,
+    aimDistance: 14, // metres ahead where they hit the road
+    aimOut: 2.2, // metres each lamp is aimed out to its side there
+    // The low, wide wash of light they put into the fog near the road, under your line of sight
+    glow: 1.0,
+    glowHeight: 0.9, // metres: the wash is thickest down here and fades above
+    glowReach: 11, // metres ahead it fades over
   },
 
   // Hazard lights (H): amber lamps at all four corners, blinking.
@@ -285,6 +380,7 @@ export const CONFIG = {
   // Cars coming the other way in the right lane. In fog you see their lights, then the car, late.
   traffic: {
     gap: [5, 10], // seconds between one oncoming car and the next
+    flash: { beat: 0.16, times: 2, bright: 2.6 }, // a headlight flash: seconds on/off, how many, how bright
     speed: 15, // m/s
     spawnDistance: 130, // how far ahead one appears
     length: 3.8,
@@ -295,8 +391,91 @@ export const CONFIG = {
     slowSpeed: 6.5, // m/s
     turnOffAfter: 26, // seconds behind it before it turns off the road, so waiting works
     behindWithin: 100, // metres: waiting this far back (a long gap is right in fog) still counts
+    // Turning off into the side road: it signals and slows for `approach` metres, waits at the corner
+    // until you are within `within` metres (so you see it go), swings round on an arc of `radius`,
+    // then drives away down the side road. Speeds in m/s.
+    turn: { approach: 30, within: 35, radius: 9, speed: 2.2, slowDecel: 1.2, awayAccel: 0.8, awaySpeed: 5, blinkHz: 1.4, goneAtX: -45 },
     length: 7.6,
   },
+
+  // The ending: the camera stays on the road while the car drives on into the fog
+  ending: {
+    after: 4, // seconds after the last task before it starts
+    kmh: 38, // the car's speed as it drives away
+    cameraSide: 2.6, // metres to the right of the car's lane
+    cameraHeight: 1.3,
+    cameraBack: 7, // behind the car where it starts
+    fov: 50,
+    rise: 0.35, // metres the camera rises over the shot
+    visibility: 75, // low-beam visibility for the shot, so the car takes a while to go
+    textAfter: 6, // seconds into the shot before the words fade in
+    againAfter: 10, // and before "drive again"
+  },
+
+  // The pile-up on the guided drive
+  pileup: {
+    spawnGap: 110, // metres ahead where it appears, beyond the fog
+    blinkHz: 1.4,
+    glow: 8, // brightness of the amber glow when the hazards are lit
+    showWithin: 55, // metres: the warning shows once the cars are in sight, inside the 60 m fog
+    stopBack: 8, // metres: stop at least this far back
+    waitSeconds: 4, // seconds after the car behind has stopped before the road is cleared
+    waitMax: 25, // or this long, if it never comes
+  },
+
+  // The mirrors (see mirrors.ts): picture size in pixels (small on purpose: chunky, and cheap),
+  // field of view (degrees, up and down), and how near they start drawing
+  mirrors: {
+    rear: { size: [128, 32], fov: 13, near: 2.5, tilt: 0.07 }, // starts behind your own car; tilt: radians down
+    side: { size: [56, 36], fov: 18, near: 0.3, outward: 0.12, tilt: 0.08 }, // turned out this much (radians)
+    far: 160,
+    brightness: 0.85, // a mirror gives back a little less than it gets
+  },
+
+  // The unlit tractor-trolley on the guided drive (see tractor.ts)
+  tractor: {
+    kmh: 18,
+    length: 8.4, // metres, trolley and tractor
+    wait: [3, 5], // seconds after the pile-up before it's out there
+    spawnGap: 65, // metres ahead where it appears, beyond the fog
+    showWithin: 30, // metres: the task shows once its reflectors can be seen
+    // Its reflectors only light up in your headlights: dark beyond `reach` metres (low beam; high
+    // beam reaches further), brightest close up.
+    reflector: { dim: 0.04, bright: 2.6, reachLow: 28, reachHigh: 45 },
+    followWithin: [5, 26], // metres behind it that count as following: close enough to see it
+    followSlack: 6, // km/h faster than it still counts as matching its speed
+    pullOverAfter: 4, // seconds of following before it pulls onto the shoulder to let you by
+    pullX: -4.6, // where it stops: half off the road
+    steer: 0.22, // radians of turn per metre it still has to go left
+    maxTurn: 0.3, // radians: the sharpest it turns
+    turnRate: 0.45, // radians a second it can turn the wheel
+    slowWithin: 0.45, // metres from where it's heading: it starts braking
+    stopDecel: 1.4,
+  },
+
+  // The engine overheating and the stop at a dhaba (see dhaba.ts and the guided drive)
+  trouble: {
+    wait: [4, 7], // seconds after the tractor before the gauge starts to climb
+    heatUp: 12, // seconds for the gauge to climb to the warning
+    dhabaAtHeat: 0.85, // the gauge this high: the warning shows, and the dhaba is placed ahead
+    limitFrom: 45, // km/h: the most the car will do once the warning is on, falling to...
+    limitTo: 18, // ...this, over...
+    limitOver: 25, // ...these seconds
+    dhabaGap: 170, // metres ahead the dhaba is when the warning comes on
+    showDhabaWithin: 70, // metres: the pull-in task shows here
+    pullInX: -7.5, // where the car parks on the forecourt
+    shoulderX: -4.4, // where it stops if you missed the dhaba
+    waitSeconds: 3, // stopped with hazards on this long before the caption
+  },
+  dhaba: {
+    length: 30, // metres of forecourt along the road
+    depth: 9, // metres from the road edge back to the building
+    tube: 3.2, // tube light brightness
+    light: 6, // its glow
+  },
+
+  // The village road the slow truck turns into
+  sideRoad: { width: 6, length: 90, flare: 3 },
 
   // A car that comes up behind you if you stop on the road. Hazard lights make it slow down.
   follower: {
@@ -304,6 +483,7 @@ export const CONFIG = {
     speed: 13, // m/s
     spawnDistance: 110,
     seeHazardsAt: 75, // it only reacts if your hazards are on when it is this close
+    flashAt: 32, // metres behind you where it flashes its high beam
     brakeDecel: 6,
     waitAfterStop: 2.5, // seconds it waits behind you before going round
     carBack: 1.95, // from your car's origin to your rear bumper
@@ -312,8 +492,10 @@ export const CONFIG = {
   // The guided drive (words and order in src/story/guide.ts)
   guide: {
     visibility: 60, // metres on low beam for the whole guided drive, so every player gets the same fog
-    startKmh: 90, // the car starts too fast, on high beam, with the windscreen misting up
-    startMist: 0.35,
+    startKmh: 90, // the car starts too fast, on high beam, with a clear windscreen
+    startMist: 0.35, // how misted the windscreen gets before the demister task shows
+    mistBuild: 7, // seconds it takes to mist up that far
+    passKmh: 25, // passing the parked tractor faster than this gets a word
     introSeconds: 3, // the opening line before the first task
     gapSeconds: 1.2, // pause between one task finishing and the next appearing
     slowHold: 2.5, // seconds at or under the safe speed to finish "slow down"
@@ -328,13 +510,17 @@ export const CONFIG = {
     marginKmh: 3, // how far over the safe speed still counts as at it
   },
 
-  // The reaction test before the drive.
-  reaction: {
-    trials: 4,
-    waitMin: 1.5, // seconds before the light, picked at random between these
-    waitMax: 3.5,
-    tooSlow: 1.5, // seconds: slower than this counts as a miss and the trial is repeated
-    marginS: 1.0, // added to the result for the drive: a key press is quicker than braking in a real car. Illustrative
+  // The replay after a crash: the last seconds as they happened, from behind the car, in the real fog
+  playback: {
+    seconds: 7, // how much of the drive before the crash it shows
+    slowLast: 1.2, // seconds before the crash that play in slow motion
+    slowSpeed: 0.35,
+    holdAtEnd: 1.6, // seconds it stays on the crash before going on
+    fov: 55,
+    side: 1.4, // metres to the right of your car
+    height: 2.4,
+    back: 7.5, // metres behind your car
+    lookAhead: 18, // aim this far down the road ahead of it
   },
 
   // The ghost replay: the view from above, with the fog lifted.
@@ -349,6 +535,28 @@ export const CONFIG = {
     visibility: 400, // metres: the fog, lifted for the replay
     lanes: [-2.6, -0.87, 0.87, 2.6], // x of each ghost, left to right, slowest first
     opacity: 0.5,
+  },
+
+  // The night outside (src/audio/ambience.ts)
+  ambience: {
+    volume: 0.5,
+    wind: 0.16, // the low rush of wind round the car, gusting
+    hiss: 0.02, // the airy top of it
+    horn: 0.05, // a truck horn far off
+    hornEvery: [18, 40], // seconds between them
+    drone: 0.12, // a lorry on another road, swelling and fading
+    droneEvery: [22, 45],
+  },
+
+  // The traffic you hear going by (src/audio/passing.ts): tyre roar and engine drone, by kind
+  passing: {
+    volume: 0.5,
+    roarHz: 750, // the middle of the tyre roar
+    roarFalloff: 11, // metres: half as loud this far away
+    engineFalloff: 11,
+    car: { roar: 1.6, engine: 0.3, hz: 62 },
+    truck: { roar: 1.1, engine: 0.4, hz: 38 },
+    tractor: { roar: 0.15, engine: 0.35, hz: 24 }, // slow, and a loud old diesel
   },
 
   crash: {

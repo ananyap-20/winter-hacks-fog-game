@@ -5,7 +5,10 @@ import { buildInterior, type Interior } from "./interior";
 import { Dashboard } from "./dashboard";
 import { INTERIOR_LAYER } from "./fog";
 import { Mist } from "./mist";
-import { click } from "../audio/cabin";
+import { click, relay, thump } from "../audio/cabin";
+import { Bounce } from "./damage";
+import { Gearbox } from "./gearbox";
+import { EngineSound } from "../audio/engine";
 import { showToast } from "../ui/toast";
 import { TOASTS } from "../story/toasts";
 
@@ -15,13 +18,19 @@ export class Car {
   group = new THREE.Group();
   speed = CONFIG.car.startSpeedKmh / 3.6; // m/s
   highBeam = false;
-  cruise = false; // holds its speed when neither W nor S is pressed (the guided drive's opening)
+  cruise = false;
+  autoKmh: number | null = null; // the ending: the car drives itself at this speed and ignores the keys // holds its speed when neither W nor S is pressed (the guided drive's opening)
   fogLamps = false; // F
   hazards = false; // H
   demister = false; // C
   mist = new Mist();
   // Which lane the car is heading for. A and D change it. 0 = its own lane, the left one.
   laneX: number = CONFIG.road.laneX;
+  // Engine trouble: the temperature gauge (0 normal, 1 the warning) and the most the engine will do
+  heat = 0;
+  limitKmh: number | null = null;
+  // Where [A] takes the car off the road (a dhaba forecourt, the shoulder), or null to just keep left
+  pullOffX: number | null = null;
   private heading = 0; // radians the car is turned: + is towards the right of the road
   private blink = 0; // seconds, for the hazard lights
   private blinkLit = false;
@@ -29,10 +38,19 @@ export class Car {
   private hazardMaterial = new THREE.MeshBasicMaterial();
 
   private lights: THREE.SpotLight[] = [];
+  // The body on its springs: bumps from the road, and the dip when braking hard
+  private bounce = new Bounce();
+  private dive = 0; // radians the nose is down from braking (+) or up from speeding up (-)
+  private diveV = 0;
   private dashboard = new Dashboard();
+  gearbox = new Gearbox();
+  private engine = new EngineSound();
+  engineOn = true; // whether the engine is heard: the scene turns it off for crashes, rewinds and replays
   private interior!: Interior;
 
   constructor(public camera: THREE.PerspectiveCamera) {
+    this.gearbox.reset(this.speed);
+    this.gearbox.onShift = () => this.engine.shift();
     const { seatOffsetX, eyeHeight } = CONFIG.driver;
     this.group.position.x = CONFIG.road.laneX;
 
@@ -60,7 +78,7 @@ export class Car {
       const lamp = new THREE.SpotLight(0xfff2d8, 0, f.distance, f.angle, f.penumbra, 1);
       lamp.layers.enableAll();
       lamp.position.set(x, 0.3, -2.47);
-      lamp.target.position.set(x, 0, -f.aimDistance);
+      lamp.target.position.set(x + Math.sign(x) * f.aimOut, 0, -f.aimDistance);
       this.group.add(lamp, lamp.target);
       this.fogSpots.push(lamp);
     }
@@ -93,23 +111,41 @@ export class Car {
 
   update(dt: number, input: Input) {
     const c = CONFIG.car;
-    this.switches(dt, input);
+    if (this.autoKmh === null) this.switches(dt, input);
     const before = this.speed;
-    if (input.isDown("KeyW") || input.isDown("KeyS")) this.cruise = false;
-    if (input.isDown("KeyW")) this.speed += c.accel * dt;
+    if (this.autoKmh !== null) this.speed += (this.autoKmh / 3.6 - this.speed) * Math.min(1, dt);
+    else if (input.isDown("KeyW") || input.isDown("KeyS")) this.cruise = false;
+    if (this.autoKmh !== null) {
+      // driving itself: no keys
+    } else if (input.isDown("KeyW")) this.speed += c.accel * dt;
     else if (input.isDown("KeyS")) this.speed -= c.brakeDecel * dt;
     else if (!this.cruise) this.speed -= c.coastDecel * dt;
     this.speed = Math.min(Math.max(this.speed, 0), c.maxSpeedKmh / 3.6);
+    // An overheating engine loses power: you can't go faster than this, and it pulls you down to it
+    if (this.limitKmh !== null && this.speed > this.limitKmh / 3.6) this.speed = Math.max(this.limitKmh / 3.6, this.speed - 1.5 * dt);
 
     this.steer(dt);
+
+    // How hard the engine is working: floored on W, a little to hold a steady speed, none coasting
+    let throttle = 0;
+    if (this.autoKmh !== null) throttle = this.speed < this.autoKmh / 3.6 - 0.3 ? 0.6 : CONFIG.engine.cruiseLoad;
+    else if (input.isDown("KeyW")) throttle = 1;
+    else if (this.cruise && this.speed > 0.5) throttle = CONFIG.engine.cruiseLoad;
+    const braking = this.autoKmh === null && input.isDown("KeyS");
+    this.gearbox.update(dt, this.speed, throttle, braking);
+    this.engine.update(dt, this.gearbox.rpm, this.gearbox.load, this.speed, this.engineOn && dt > 0, Math.max((this.heat - 0.7) / 0.3, 0));
 
     this.dashboard.update(this.speedKmh, this.highBeam, {
       fog: this.fogLamps,
       hazard: this.hazards,
       hazardLit: this.blinkLit,
       demist: this.demister,
+      heat: this.heat,
+      rpm: this.gearbox.rpm,
     });
-    this.interior.update(dt, dt > 0 ? (this.speed - before) / dt : 0, this.speed);
+    const accel = dt > 0 ? (this.speed - before) / dt : 0;
+    this.interior.update(dt, accel, this.speed);
+    this.moveBody(dt, accel);
 
     this.camera.rotation.y = input.yaw;
     this.camera.rotation.x = input.pitch;
@@ -142,8 +178,14 @@ export class Car {
       click(0.1, 1300);
       showToast(this.demister ? TOASTS.demisterOn : TOASTS.demisterOff);
     }
-    if (input.justPressed("KeyD")) this.laneX = CONFIG.lane.rightX;
-    if (input.justPressed("KeyA")) this.laneX = CONFIG.road.laneX;
+    // [D] moves right: off the shoulder back into your lane, or out into the other lane.
+    // [A] moves left: back into your lane, or off the road when there's somewhere to pull off.
+    const offRoad = this.laneX < CONFIG.road.laneX - 0.5;
+    if (input.justPressed("KeyD")) this.laneX = offRoad ? CONFIG.road.laneX : CONFIG.lane.rightX;
+    if (input.justPressed("KeyA")) {
+      const inLane = Math.abs(this.laneX - CONFIG.road.laneX) < 0.1;
+      this.laneX = inLane && this.pullOffX !== null ? this.pullOffX : offRoad ? this.laneX : CONFIG.road.laneX;
+    }
 
     // Hazards blink, with a tick for each beat like the real relay
     if (this.hazards) {
@@ -151,7 +193,7 @@ export class Car {
       const lit = (this.blink * CONFIG.hazards.blinkHz) % 1 < 0.5;
       if (lit !== this.blinkLit) {
         this.blinkLit = lit;
-        click(0.07, lit ? 2200 : 1500);
+        relay(lit);
       }
     } else this.blinkLit = false;
     const h = CONFIG.hazards.colour;
@@ -178,6 +220,28 @@ export class Car {
     this.group.rotation.y = -this.heading; // the whole car turns, and the view with it
   }
 
+  // The body moving on its springs. Braking hard, the nose dips and you're thrown forward a little;
+  // speeding up, it squats back. A pothole drops a wheel with a thump and costs some speed; broken
+  // road rattles. The whole car moves, so the view and the headlights move with it.
+  private moveBody(dt: number, accel: number) {
+    if (dt === 0) return;
+    const B = CONFIG.car.body;
+    const p = this.group.position;
+    const hit = this.bounce.update(dt, p.x, p.z, this.speed, 1.5, 2.5, -1);
+    if (hit > 0.1) {
+      thump(Math.min(0.1 + hit * 0.18, 0.45));
+      this.speed = Math.max(0, this.speed - hit * CONFIG.damage.slowPerHit);
+    }
+    // Braking is negative acceleration: nose down. Only hard braking really shows.
+    const target = Math.min(Math.max(-accel, -B.maxSquat), CONFIG.car.brakeDecel * 1.2) * B.dive;
+    this.diveV += (B.stiffness * (target - this.dive) - B.damping * this.diveV) * dt;
+    this.dive += this.diveV * dt;
+    p.y = this.bounce.heave - Math.max(this.dive, 0) * B.drop;
+    this.group.rotation.x = this.bounce.pitch - this.dive;
+    this.group.rotation.z = this.bounce.roll; // one wheel in a pothole tips the car that way
+    this.camera.position.z = -this.dive * B.lean; // thrown forward against the belt
+  }
+
   // The turn right now, for the recorder.
   get yaw() {
     return this.group.rotation.y;
@@ -189,8 +253,53 @@ export class Car {
   }
 
   // A fresh try: everything the player switched on is off again, and the car is back in its lane.
+  // Everything about the car a checkpoint needs to put it back as it was
+  snapshot() {
+    return {
+      z: this.group.position.z,
+      laneX: this.laneX,
+      speed: this.speed,
+      cruise: this.cruise,
+      highBeam: this.highBeam,
+      fogLamps: this.fogLamps,
+      hazards: this.hazards,
+      demister: this.demister,
+      mist: this.mist.level,
+      mistRising: this.mist.rising,
+      heat: this.heat,
+      limitKmh: this.limitKmh,
+    };
+  }
+
+  restore(s: ReturnType<Car["snapshot"]>) {
+    this.resetControls();
+    this.group.position.z = s.z;
+    this.laneX = s.laneX;
+    this.group.position.x = s.laneX;
+    this.speed = s.speed;
+    this.cruise = s.cruise;
+    this.setHighBeam(s.highBeam);
+    this.fogLamps = s.fogLamps;
+    for (const lamp of this.fogSpots) lamp.intensity = s.fogLamps ? CONFIG.fogLamps.intensity : 0;
+    this.hazards = s.hazards;
+    this.blinkLit = s.hazards;
+    this.interior.setHazards(s.hazards);
+    this.demister = s.demister;
+    this.mist.level = s.mist;
+    this.mist.rising = s.mistRising;
+    this.heat = s.heat;
+    this.limitKmh = s.limitKmh;
+    this.gearbox.reset(s.speed);
+  }
+
   resetControls() {
+    this.bounce.reset();
+    this.heat = 0;
+    this.limitKmh = null;
+    this.pullOffX = null;
+    this.dive = this.diveV = 0;
     this.cruise = false;
+    this.autoKmh = null;
     this.fogLamps = false;
     this.hazards = false;
     this.demister = false;

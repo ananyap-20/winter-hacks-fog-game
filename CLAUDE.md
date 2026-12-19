@@ -35,7 +35,7 @@ If they say they're new to game dev, explain things simply and handle the techni
 
 A short first-person game in the browser about driving in north Indian winter fog. It teaches road safety. The style is Fears to Fathom, but it's not horror.
 
-The first drive goes wrong. The tape rewinds: *"Let's try that again."* The second drive is the same road, and this time the player has to make the right choices themselves. It ends warm.
+The game starts on a guided drive: one road, one task at a time. When you get one wrong, you crash and the tape rewinds to just before that task: *"Back to just before that. Try it again."* It ends warm. (Setting `GUIDE.guidedFromTry` to 2 brings back an unguided first drive.)
 
 Controls: `W` speed up, `S` brake, `L` low/high beam, `F` fog lamps, `H` hazard lights, `C` demister, `A`/`D` change lane, `P` phone (not built), `E` interact (not built), mouse to look. The car stays in its lane by itself until you change lane.
 
@@ -44,16 +44,21 @@ Controls: `W` speed up, `S` brake, `L` low/high beam, `F` fog lamps, `H` hazard 
 - **Built:**
   - Start menu and pause screen (`src/ui/`, words in `src/story/menu.ts`).
   - The scene system (`src/scenes/`), with one fog driving scene so far.
+  - A road that bends and climbs (done in the shader, `src/drive/bend.ts`: the game logic still treats it as straight), varied trees, bushes, poles and milestones, and one stretch of potholes (`src/drive/damage.ts`), put just ahead of the braking truck so you see it crawl through first. Each wheel jolts on its own; trucks and oncoming cars slow down and bounce through it.
+  - The car's body dips when you brake hard and drops into potholes with a thump.
+  - Working mirrors: the rear-view and both door mirrors show the road behind, fogged, low-res and flipped (`src/drive/mirrors.ts`). The car that stops behind you flashes its high beam as it closes in.
   - Endless road, plan-driven fog, low and high beam, driving and braking, steering between lanes (it turns the car, and only when moving), fog lamps, hazard lights, windscreen mist and a demister.
   - A full car interior with a working speedometer, rev counter, beam, fog, demister and turn-signal lights, and a hazard button on the centre stack.
   - Switch text on screen ("fog lamps on", "hazard lights on"). Words and timing in `src/story/toasts.ts`.
   - Traffic: a truck that brakes in front of you, a slow truck, oncoming cars, and a car that comes up behind if you stop on the road. Code in `src/drive/encounter.ts` and `vehicles.ts`; tuning in `src/drive/config.ts`.
-  - Crash, then a crash screen that says what went wrong and what to do next time, then a "try again" button, a tape rewind, and a second drive where the truck has a red cloth. Words in `src/story/rewind.ts`, `hazards.ts` and `drives.ts`.
-  - Small sound effects (bang, rewind whoosh, switch clicks, horn) made in code in `src/audio/` and `src/drive/`.
-  - A start flow: title screen, a short briefing, then a reaction test before the drive (`src/ui/menu.ts`, words in `src/story/menu.ts` and `src/story/reaction.ts`). Your time goes into the run summary and the stopping distances.
-  - A ghost replay after the braking-truck crash: an overhead view of cars at the safe speed, 60, 80 and 100 km/h braking from where your lights reached (`src/drive/ghostReplay.ts`, words in `src/story/ghosts.ts`).
+  - Crash, then a crash screen that says what went wrong and what to do next time, then a "try again" button and a tape rewind. The braking truck has a red cloth. Words in `src/story/rewind.ts`, `hazards.ts` and `drives.ts`.
+  - Sound effects made in code in `src/audio/`: switch clicks, a hazard relay tick-tock, horn, pothole thumps, a muffled crash with a ringing in the ears, the rewind whoosh. Passing traffic has its own sound, tyre roar and engine with Doppler and panning (`src/audio/passing.ts`), and there's a night ambience outside: gusting wind, a far-off truck horn, a lorry droning on another road (`src/audio/ambience.ts`). Levels in `CONFIG.passing` and `CONFIG.ambience`.
+  - An engine sound that works like a driving game's: loops made in code at five rev levels, pulling and coasting, cross-faded and pitched by a five-speed gearbox that changes by itself (`src/drive/gearbox.ts`, `src/audio/engine.ts`), plus intake, gearbox whine, road, tyre and wind noise and a cabin echo. The loops are modelled on a real engine (firing pulses through an exhaust pipe and muffler), petrol or diesel (`CONFIG.engine.character`). The rev counter reads the same revs. Tuning in `CONFIG.engine`. `src/audio/engineSamples.ts` renders it to WAV files for listening (dev only).
+  - A start flow: title screen, then a short briefing before the drive (`src/ui/menu.ts`, words in `src/story/menu.ts`).
+  - A replay after any crash: the last 7 seconds as they happened, from behind the car (`src/drive/playback.ts`). After the braking-truck crash it goes on to a ghost replay: an overhead view of cars at the safe speed, 60, 80 and 100 km/h braking from where your lights reached (`src/drive/ghostReplay.ts`, words in `src/story/ghosts.ts`).
   - Stopping distances everywhere come from Ishaan's `shared/stopping.ts` (IRC 66).
-  - A guided second drive: after the rewind, the same road one task at a time (slow down, low beam, fog lamps, demister, distance, brake, hazards, fog patch, don't overtake), with a task list. The first drive has no help. Code in `src/drive/guide.ts`, words and order in `src/story/guide.ts`.
+  - The guided drive: one task at a time (slow down, low beam, fog lamps, demister, distance, brake, hazards, fog patch, a pile-up to stop well back from, an unlit tractor-trolley to follow until it pulls over, engine trouble and a stop at a dhaba off the road, don't overtake), with a task list. Tractor in `src/drive/tractor.ts`, dhaba in `src/drive/dhaba.ts`. A crash on it rewinds only to the start of that task (a checkpoint), not the whole drive. Code in `src/drive/guide.ts`, words and order in `src/story/guide.ts`.
+  - The slow truck signals and turns off into a side road (`src/drive/sideRoad.ts`). After the guided drive, an ending shot from the roadside as the car drives off into the fog (`src/drive/ending.ts`, words in `src/story/ending.ts`).
 - **Not built:** the phone, interact (`E`), proper sound design, the other scenes, any story text beyond the lines above
 
 **About the scene system:** each scene has its own folder in `src/scenes/`. They'll play in order, and `?scene=dhaba` will jump straight to one. If you add a scene, copy how `src/scenes/fog/` is set up.

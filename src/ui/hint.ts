@@ -7,6 +7,7 @@ let hideAt = 0;
 function ensure() {
   if (el) return el;
   el = document.createElement("div");
+  el.id = "hint";
   el.style.cssText =
     "position: fixed; left: 50%; top: 23%; transform: translateX(-50%); max-width: 62ch; text-align: center;" +
     "pointer-events: none; opacity: 0; transition: opacity 0.25s; font-family: monospace; font-size: 15px;" +

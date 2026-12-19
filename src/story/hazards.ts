@@ -9,6 +9,9 @@ export const HAZARDS = {
     pileup: "The road ahead was blocked by a crash, and you couldn't stop in time.",
     tractor: "There was a tractor-trolley ahead with no lights. By the time you saw it, it was too late.",
     truckPothole: "The truck ahead slowed down for bad road, and you were too close to stop.",
+    asleep: "You fell asleep for a few seconds and drifted off the road.",
+    cattle: "Buffaloes were crossing the road. Dark animals don't show up in fog until you're almost on them.",
+    wrongWay: "A motorbike was coming the wrong way, in your lane. Neither of you had time to get out of the way.",
   },
   // Shown when you get past the slow truck, or it turns off the road, on a retry.
   // What the crash screen says. Lines are split with \n. {kmh}, {beam} and {stop} are filled in.
@@ -24,6 +27,9 @@ export const HAZARDS = {
     pileup: "Hazard lights that aren't moving mean the road is blocked. Brake at once, and stop well back.",
     tractor: "Not everything on the road has lights. Drive slowly enough to stop for something you only see at the last moment.",
     truckPothole: "Vehicles slow down for potholes without warning. Keep a long gap, so you have room when they do.",
+    asleep: "When your eyes start closing, you can't fight it for long. Stop somewhere safe and rest.",
+    cattle: "When something crosses in front of you, stop and wait. Where there's one animal, there are usually more.",
+    wrongWay: "One light, low down, in your lane means someone on the wrong side. Slow right down so you both have time.",
   },
   tipLabel: "next time",
   endLine: "The road ahead is clear.",

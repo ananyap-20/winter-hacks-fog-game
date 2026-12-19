@@ -8,7 +8,7 @@ import { Recorder, RewindEffect, rewindSeconds } from "./replay";
 import { REWIND } from "../story/rewind";
 import { DRIVES } from "../story/drives";
 import { HAZARDS } from "../story/hazards";
-import { horn } from "../audio/cabin";
+import { horn, thump } from "../audio/cabin";
 import { RunLog } from "./runLog";
 import { GUIDE } from "../story/guide";
 import { GhostReplay } from "./ghostReplay";
@@ -17,6 +17,8 @@ import { Pileup } from "./pileup";
 import { Playback } from "./playback";
 import { Bounce, damage } from "./damage";
 import { Tractor } from "./tractor";
+import { Buffalo } from "./cattle";
+import { Motorbike } from "./motorbike";
 import { Dhaba } from "./dhaba";
 import type { Frame } from "./replay";
 import type { Road } from "./road";
@@ -59,8 +61,10 @@ import type { Road } from "./road";
 type Phase =
   | "waiting" | "approaching" | "ahead" | "braking" | "stopped" | "leaving"
   | "pileup" | "clearing"
+  | "cattle" // buffaloes crossing (guided drive)
   | "tractorAhead" | "tractorPulling" // the unlit tractor-trolley (guided drive)
-  | "trouble" | "parked" | "dhabaCaption" | "dhabaReady" // engine trouble and the dhaba (guided drive)
+  | "tired" | "parked" | "dhabaCaption" | "dhabaReady" // nodding off, and a rest at the dhaba (guided drive)
+  | "wrongWay" // a motorbike coming the wrong way (guided drive)
   | "slowAhead" | "slowLeaving"
   | "crashed" | "playback" | "replay" | "rewinding" | "caption" | "finished";
 
@@ -93,7 +97,7 @@ export class Encounter {
   private seed = Math.floor(Math.random() * 2 ** 32);
   private rng = seeded(this.seed);
   private trafficRng = seeded(this.seed ^ 0x9e3779b9);
-  private kind: "brake" | "pileup" | "tractor" | "trouble" | "overtake" = "brake";
+  private kind: "brake" | "pileup" | "cattle" | "tractor" | "tired" | "wrongWay" | "overtake" = "brake";
 
   private speed = 0; // the brake truck's speed, m/s
   private timer: number = this.random(CONFIG.truck.firstWait);
@@ -132,13 +136,24 @@ export class Encounter {
   private bounces = { truck: new Bounce(), slow: new Bounce(), follower: new Bounce(), tractor: new Bounce(), traffic: [new Bounce(), new Bounce()] };
   private behindTime = 0; // seconds spent waiting behind the slow truck
   private tractor = new Tractor();
+  private buffaloes = [new Buffalo(), new Buffalo()];
+  private cattleGo = false; // they've started across
+  private cattleT = 0; // seconds since
+  private bike = new Motorbike();
+  private bikeSpeed = 0;
+  private bikeSaw = 0; // seconds since its rider saw you
+  private bikeWobble = 0;
   private tractorSpeed = 0;
   // Pulling over: where the hitch is, which way the tractor points, which way the trolley points
   private pull = { x: 0, z: 0, head: 0, trolley: 0 };
   private tractorCap = Infinity;
   private followT = 0; // seconds spent following the tractor at its speed
   private dhaba = new Dhaba();
-  private troubleT = 0; // seconds since the engine started to overheat
+  private tiredT = 0; // seconds since you started to get sleepy
+  private blinkIn = 0; // seconds to the next blink
+  private blinkFor = 0; // how long the blink going on lasts (0: eyes open)
+  private blinkT = 0; // seconds into it
+  private rumbleT = 0; // for the thud of the tyres on the verge
 
   private trafficTimer: number = this.trafficRandom(CONFIG.traffic.gap);
 
@@ -173,7 +188,6 @@ export class Encounter {
     this.truck.setCloth(this.attempt >= DRIVES.clothFromTry, DRIVES.cloth);
   }
 
-  // Everything that moves besides your car, in a fixed order (the recorder relies on it).
   // The vehicles you can hear (src/audio/passing.ts)
   soundSources() {
     return [
@@ -182,11 +196,16 @@ export class Encounter {
       ...this.traffic.map((t) => ({ group: t.group, kind: "car" as const })),
       { group: this.follower.group, kind: "car" as const },
       { group: this.tractor.group, kind: "tractor" as const },
+      { group: this.bike.group, kind: "bike" as const },
     ];
   }
 
+  // Everything that moves besides your car, in a fixed order (the recorder relies on it).
   private vehicles() {
-    return [this.truck.group, this.slow.group, ...this.traffic.map((t) => t.group), this.follower.group, this.pileup.group, this.tractor.group, this.dhaba.group];
+    return [
+      this.truck.group, this.slow.group, ...this.traffic.map((t) => t.group), this.follower.group, this.pileup.group,
+      this.tractor.group, this.dhaba.group, ...this.buffaloes.map((b) => b.group), this.bike.group,
+    ];
   }
 
   private random([min, max]: readonly [number, number]) {
@@ -258,6 +277,11 @@ export class Encounter {
   }
 
   // Metres to the back of the tractor-trolley, or Infinity when it isn't there
+  // Seconds you've followed the tractor at its speed (it pulls over after CONFIG.tractor.pullOverAfter)
+  get tractorFollowed() {
+    return this.phase === "tractorAhead" ? this.followT : 0;
+  }
+
   get tractorGap() {
     const live = this.phase === "tractorAhead" || this.phase === "tractorPulling";
     if (!live || this.tractor.hidden) return Infinity;
@@ -388,9 +412,22 @@ export class Encounter {
             this.tractorCap = Infinity;
             this.followT = 0;
             this.phase = "tractorAhead";
-          } else if (this.kind === "trouble") {
-            this.troubleT = 0; // the dhaba comes once the warning is on (updateTrouble)
-            this.phase = "trouble";
+          } else if (this.kind === "cattle") {
+            const C = CONFIG.cattle;
+            const z = car.group.position.z - c.carFront - C.spawnGap;
+            this.buffaloes.forEach((b, i) => b.place(C.startX[i], z + C.zOffset[i]));
+            this.cattleGo = false;
+            this.cattleT = 0;
+            this.phase = "cattle";
+          } else if (this.kind === "wrongWay") {
+            const W = CONFIG.wrongWay;
+            this.bike.place(W.startX, car.group.position.z - c.carFront - W.spawnGap);
+            this.bikeSpeed = W.kmh / 3.6;
+            this.bikeSaw = 0;
+            this.phase = "wrongWay";
+          } else if (this.kind === "tired") {
+            this.wakeUp(); // the dhaba comes once you're nodding off (updateTired)
+            this.phase = "tired";
           } else {
             this.slow.place(CONFIG.road.laneX, car.group.position.z - c.carFront - c.spawnGap);
             this.slowSpeed = CONFIG.overtake.slowSpeed;
@@ -508,20 +545,29 @@ export class Encounter {
         this.updateTractor(dt);
         return;
 
-      case "trouble":
-        this.updateTrouble(dt);
+      case "cattle":
+        this.updateCattle(dt);
+        return;
+
+      case "wrongWay":
+        this.updateWrongWay(dt);
+        return;
+
+      case "tired":
+        this.updateTired(dt);
         return;
 
       case "parked":
         car.pullOffX = null;
+        car.eyes = 0;
+        car.driftX = 0;
         return;
 
       case "dhabaCaption":
         car.speed = 0; // black screen: nothing moves
         this.timer += dt;
         if (this.timer >= REWIND.captionFadeIn + REWIND.captionHold) {
-          car.heat = 0;
-          car.limitKmh = null;
+          this.wakeUp(); // rested
           this.screen.lift(REWIND.captionFadeOut);
           this.phase = "dhabaReady";
         }
@@ -530,8 +576,8 @@ export class Encounter {
       case "dhabaReady":
         // Back on the road and moving: on with the drive
         if (car.group.position.x > CONFIG.road.laneX - 0.4 && car.speedKmh > 8) {
-          this.timer = this.random(CONFIG.truck.nextWait);
-          this.kind = "overtake";
+          this.timer = this.random(CONFIG.wrongWay.wait);
+          this.kind = "wrongWay";
           this.phase = "waiting";
         }
         return;
@@ -739,7 +785,7 @@ export class Encounter {
     for (const t of this.traffic) {
       const p = t.group.position;
       if (t.hidden) {
-        if (this.trafficTimer <= 0) {
+        if (this.trafficTimer <= 0 && this.phase !== "cattle") {
           t.place(CONFIG.lane.rightX, car.group.position.z - T.spawnDistance, "towards");
           this.trafficSpeed[this.traffic.indexOf(t)] = T.speed;
           this.trafficTimer = this.trafficRandom(T.gap);
@@ -779,7 +825,7 @@ export class Encounter {
     const f = this.follower;
     const p = f.group.position;
     const waiting =
-      ["waiting", "approaching", "ahead", "slowAhead", "pileup", "tractorAhead", "tractorPulling", "trouble"].includes(this.phase) &&
+      ["waiting", "approaching", "ahead", "slowAhead", "pileup", "tractorAhead", "tractorPulling", "tired", "cattle", "wrongWay"].includes(this.phase) &&
       car.group.position.x > -CONFIG.road.width / 2; // not when you're off the road
 
     if (f.hidden) {
@@ -895,7 +941,8 @@ export class Encounter {
       const [near, far] = T.followWithin;
       if (gap > near && gap < far && Math.abs(car.group.position.x - p.x) < 1 && car.speedKmh <= T.kmh + T.followSlack) this.followT += dt;
       if (this.followT > T.pullOverAfter) {
-        this.pull = { x: p.x, z: p.z - this.tractor.hitch, head: 0, trolley: 0 };
+        // The hitch is ahead of the trolley's back (hitch is negative: forward is -z)
+        this.pull = { x: p.x, z: p.z + this.tractor.hitch, head: 0, trolley: 0 };
         this.phase = "tractorPulling";
       }
       p.z -= this.tractorSpeed * dt;
@@ -929,37 +976,173 @@ export class Encounter {
       // You're past it
       this.tractor.hide();
       this.tractorCap = Infinity;
-      this.timer = this.random(CONFIG.trouble.wait);
-      this.kind = "trouble";
+      this.timer = this.random(CONFIG.tired.wait);
+      this.kind = "tired";
       this.phase = "waiting";
     }
   }
 
-  // The engine overheats: the gauge climbs, the warning light comes on, and the car loses power. [A]
-  // pulls off the road: onto the dhaba's forecourt when you're alongside it, onto the shoulder elsewhere.
-  private updateTrouble(dt: number) {
-    const R = CONFIG.trouble;
+  // Nodding off. Late at night, staring into grey: your eyes start to droop, you blink longer and
+  // longer, and then for a second or two they shut. While they're shut the car wanders towards the
+  // edge of the road: the thud of the tyres on the verge wakes you, and [D] steers back. Once you're
+  // really sleepy there's a dhaba ahead to stop at; drive on past it and the sleeps get longer,
+  // until one of them takes you off the road. [A] pulls off: onto the forecourt, or the shoulder.
+  private updateTired(dt: number) {
+    const R = CONFIG.tired;
     const car = this.car;
-    this.troubleT += dt;
-    car.heat = Math.min(1, this.troubleT / R.heatUp);
-    const L = CONFIG.dhaba.length;
-    const front = car.group.position.z - CONFIG.truck.carFront;
-    // The warning is on (the guide shows it from here): now the dhaba is out there, a way ahead
-    if (this.dhaba.hidden && car.heat >= R.dhabaAtHeat) this.placeDhaba(front - R.dhabaGap - L / 2);
-    if (car.heat >= 1) {
-      const t = Math.min(1, (this.troubleT - R.heatUp) / R.limitOver);
-      car.limitKmh = R.limitFrom + (R.limitTo - R.limitFrom) * t;
+    const p = car.group.position;
+    this.tiredT += dt;
+    car.drowsy = Math.min(1, this.tiredT / R.sleepyAfter);
+    const pullingOff = car.laneX !== CONFIG.road.laneX && car.laneX !== CONFIG.lane.rightX;
+    if (pullingOff) car.driftX = 0; // you're awake enough for that
+
+    // Blinks: a quick one now and then, slower and closer together as you tire; later, a sleep
+    if (this.blinkFor > 0) {
+      this.blinkT += dt;
+      if (this.blinkT >= this.blinkFor) this.blinkFor = 0;
+    } else if (car.drowsy >= R.blinksFrom && car.speed > 1) {
+      this.blinkIn -= dt;
+      if (this.blinkIn <= 0) {
+        const sleep = car.drowsy >= R.sleepsFrom && !pullingOff;
+        const longer = Math.max(0, this.tiredT - R.sleepyAfter) * R.longerPerSecond; // pushing on
+        this.blinkFor = sleep ? R.sleep[0] + Math.random() * (R.sleep[1] - R.sleep[0]) + longer : R.blink;
+        this.blinkT = 0;
+        // Off to one side as you nod: it keeps going until you steer back
+        if (sleep && car.driftX === 0) car.driftX = -0.01;
+        const gap = R.gapFrom + (R.gapTo - R.gapFrom) * car.drowsy;
+        this.blinkIn = gap * (0.7 + Math.random() * 0.6);
+      }
     }
+    // How shut your eyes are: heavy lids between blinks, and the blink itself
+    let shut = car.drowsy * R.droop * (0.8 + 0.2 * Math.sin(this.tiredT * 1.3));
+    if (this.blinkFor > 0) {
+      const close = Math.min(R.closeTime, this.blinkFor / 3);
+      const t = this.blinkT;
+      const lid = t < close ? t / close : t > this.blinkFor - close ? (this.blinkFor - t) / close : 1;
+      shut = Math.max(shut, lid);
+    }
+    car.eyes = Math.min(1, Math.max(0, shut));
+
+    // The wander: slow, and only when moving
+    if (car.driftX < 0) car.driftX -= R.drift * Math.min(car.speed / 8, 1) * dt;
+    if (car.driftX < 0 && p.x < R.vergeX && car.speed > 2) {
+      // The tyres hit the rough edge: it wakes you
+      this.rumbleT -= dt;
+      if (this.rumbleT <= 0) {
+        thump(0.12 + Math.random() * 0.08);
+        this.rumbleT = 0.09 + Math.random() * 0.05;
+      }
+      if (this.blinkFor > 0 && this.blinkT < this.blinkFor - R.closeTime) this.blinkT = this.blinkFor - R.closeTime;
+    }
+    if (car.driftX < 0 && p.x < R.ditchX && car.speed > 1) {
+      this.crashWith(HAZARDS.crash.asleep, HAZARDS.tips.asleep);
+      return;
+    }
+
+    const L = CONFIG.dhaba.length;
+    const front = p.z - CONFIG.truck.carFront;
+    // Properly sleepy now (the guide says so from here): the dhaba is out there, a way ahead
+    if (this.dhaba.hidden && car.drowsy >= R.dhabaAt) this.placeDhaba(front - R.dhabaGap - L / 2);
     if (this.dhaba.hidden) return;
     // From just before the forecourt to where there's still room to turn in and stop
     const alongside = front < this.dhaba.z + L / 2 + 4 && front > this.dhaba.z - L / 2 + 12;
     car.pullOffX = alongside ? R.pullInX : R.shoulderX;
     // On the forecourt and nearly at its far end: there's a ditch beyond, so it stops
     if (car.laneX === R.pullInX && front < this.dhaba.z - L / 2 + 3) car.speed = Math.max(0, car.speed - 6 * dt);
-    if (this.offRoad && car.speed < 0.3) {
+    if (this.offRoad && pullingOff && car.speed < 0.3) {
       car.pullOffX = null;
       this.phase = "parked";
     }
+  }
+
+  // Wide awake again (rested, or starting over)
+  private wakeUp() {
+    this.tiredT = 0;
+    this.blinkFor = this.blinkT = 0;
+    this.blinkIn = 0;
+    this.car.drowsy = this.car.eyes = this.car.driftX = 0;
+  }
+
+  // Wandering off the road with your eyes shut (the guide tells you to steer back)
+  get drifting() {
+    return this.phase === "tired" && this.car.driftX < -0.15;
+  }
+
+  // Buffaloes crossing. One stands in your lane, another on the verge; once you're close (or have
+  // stopped) they plod across to the far side, one after the other. Hit one and it's a crash.
+  private updateCattle(dt: number) {
+    const C = CONFIG.cattle;
+    const car = this.car;
+    const front = car.group.position.z - CONFIG.truck.carFront;
+    const gap = this.cattleGap;
+    if (!this.cattleGo && (gap < C.startWithin || (car.speed < 0.5 && gap < C.spawnGap))) this.cattleGo = true;
+    if (this.cattleGo) this.cattleT += dt;
+    const reach = car.highBeam ? C.eyeshine.reachHigh : C.eyeshine.reachLow;
+    this.buffaloes.forEach((b, i) => {
+      const p = b.group.position;
+      if (this.cattleT > C.delays[i] && p.x < C.offX) b.walk(C.walk * dt, dt);
+      const d = front - p.z;
+      const inBeam = d > 0 && Math.abs(p.x - car.group.position.x) < 4;
+      b.setShine(inBeam ? Math.pow(Math.max(0, 1 - d / reach), 0.7) : 0);
+      if (Math.abs(p.x) < CONFIG.road.width / 2 + 0.6 && this.hits(p.x, p.z - 0.5, p.z + 0.5, 1.15)) {
+        this.crashWith(HAZARDS.crash.cattle, HAZARDS.tips.cattle);
+      }
+    });
+    if (this.phase !== "cattle") return;
+    // Well past them: on with the drive
+    if (car.group.position.z < this.buffaloes[0].group.position.z - 30) {
+      for (const b of this.buffaloes) b.hide();
+      this.timer = this.random(CONFIG.tractor.wait);
+      this.kind = "tractor";
+      this.phase = "waiting";
+    }
+  }
+
+  // Metres from your front to the nearest buffalo still ahead (Infinity when there are none)
+  get cattleGap() {
+    if (this.phase !== "cattle") return Infinity;
+    return this.car.group.position.z - CONFIG.truck.carFront - this.buffaloes[0].group.position.z;
+  }
+
+  // Every buffalo across both lanes
+  get cattleClear() {
+    return this.phase === "cattle" && this.buffaloes.every((b) => b.group.position.x > CONFIG.road.width / 2 - 0.2);
+  }
+
+  // A motorbike coming the wrong way down your lane. Its rider sees you late, through the same fog,
+  // then needs a moment to react and swerve onto the edge. Slow enough, and there's time for that.
+  private updateWrongWay(dt: number) {
+    const W = CONFIG.wrongWay;
+    const car = this.car;
+    const p = this.bike.group.position;
+    const front = car.group.position.z - CONFIG.truck.carFront;
+    const gap = front - (p.z + this.bike.length / 2);
+    if (gap < W.seeAt) this.bikeSaw += dt;
+    if (this.bikeSaw > W.reaction) {
+      p.x = Math.max(W.edgeX, p.x - W.sideSpeed * dt);
+      this.bikeSpeed = Math.max(W.kmh / 3.6 / 2, this.bikeSpeed - W.slowDecel * dt);
+    } else p.x = W.startX + Math.sin(this.bikeWobble += dt * 1.7) * 0.06; // a little wobble
+    p.z += this.bikeSpeed * dt;
+    if (this.hits(p.x, p.z - this.bike.length / 2, p.z + this.bike.length / 2, 0.35)) {
+      this.crashWith(HAZARDS.crash.wrongWay, HAZARDS.tips.wrongWay);
+      return;
+    }
+    if (p.z > car.group.position.z + 40) {
+      this.bike.hide();
+      this.timer = this.random(CONFIG.truck.nextWait);
+      this.kind = "brake";
+      // The last thing on the guided drive: the road is yours, and the ending comes
+      for (const t of this.traffic) t.hide();
+      this.follower.hide();
+      this.screen.say(GUIDE.finished);
+      this.phase = "finished";
+    }
+  }
+
+  // Metres to the motorbike while it's still ahead (negative once it's beside or behind you)
+  get bikeGap() {
+    if (this.phase !== "wrongWay" || this.bike.hidden) return Infinity;
+    return this.car.group.position.z - CONFIG.truck.carFront - (this.bike.group.position.z + this.bike.length / 2);
   }
 
   // The brake truck's speed this frame: what the event wants, but slowed for potholes and broken road
@@ -1052,8 +1235,8 @@ export class Encounter {
 
   private endPileup() {
     this.pileup.hide();
-    this.timer = this.random(CONFIG.tractor.wait);
-    this.kind = "tractor"; // only the guided drive has the pile-up, and the tractor comes next
+    this.timer = this.random(CONFIG.cattle.wait);
+    this.kind = "cattle"; // only the guided drive has the pile-up; buffaloes, then the tractor, come next
     this.phase = "waiting";
   }
 
@@ -1082,6 +1265,8 @@ export class Encounter {
     this.sideRoad.hide();
     this.pileup.hide();
     this.tractor.hide();
+    for (const b of this.buffaloes) b.hide();
+    this.bike.hide();
     for (const t of this.traffic) t.hide();
     this.follower.hide();
     this.horned.clear();
@@ -1095,7 +1280,7 @@ export class Encounter {
     this.speed = 0;
     this.behindTime = 0;
     this.followT = 0;
-    this.troubleT = 0;
+    this.wakeUp();
     if (k.section === null) damage.clearSection();
     else damage.setSection(k.section);
     if (k.dhabaZ === null) {
@@ -1141,6 +1326,8 @@ export class Encounter {
     this.sideRoad.hide();
     this.pileup.hide();
     this.tractor.hide();
+    for (const b of this.buffaloes) b.hide();
+    this.bike.hide();
     this.dhaba.hide();
     damage.clearSection();
     this.road?.setClearArea(null);

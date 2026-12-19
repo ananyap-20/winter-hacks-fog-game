@@ -71,7 +71,7 @@ renderer.setAnimationLoop(() => {
 
   car.update(dt, input);
   scenes.update(dt);
-  road.update(car.group.position.z);
+  road.update(scenes.roadZ ?? car.group.position.z);
   fog.update(frame, car.highBeam);
 
   if (showHud) hudEl.textContent = `${Math.round(car.speedKmh)} km/h · ${car.highBeam ? "HIGH" : "low"} beam · visibility ~${Math.round(fog.visibility)} m · ${scenes.id}: ${scenes.status()}`;

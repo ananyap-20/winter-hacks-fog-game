@@ -22,6 +22,8 @@ export interface GameScene {
   dispose(): void;
   // Optional camera to draw from instead of the driver's eyes (the ghost replay uses one).
   readonly view?: THREE.PerspectiveCamera | null;
+  // Optional: where the road should be laid out around, instead of the car (the ending's roadside camera)
+  readonly roadZ?: number | null;
   // Optional line for the debug HUD.
   status?(): string;
 }

@@ -36,6 +36,11 @@ export class SceneRunner {
     return this.current.view ?? null;
   }
 
+  // Where the road is laid out around: the car, unless the scene says otherwise
+  get roadZ() {
+    return this.current.roadZ ?? null;
+  }
+
   status() {
     return this.current.status?.() ?? "";
   }

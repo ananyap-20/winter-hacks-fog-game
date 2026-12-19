@@ -2,17 +2,17 @@ import "./menu.css";
 import { MENU } from "../story/menu";
 
 // The start of the game, and the pause screen you get when you press Esc.
-//   title screen -> "start driving" -> black, a short briefing -> "press S to drive"
+//   about this simulation -> title screen -> "start driving" -> black, a short briefing -> "press S to drive"
 //   -> the screen fades up from black into the car.
 // The game itself only runs while `playing` is true.
-type Step = "title" | "briefing" | "ready" | "game";
+type Step = "about" | "title" | "briefing" | "ready" | "game";
 
 export class Menu {
   playing = false;
 
   private root = document.getElementById("start")!;
   private fade = document.createElement("div"); // black over everything, faded out when the drive starts
-  private step: Step = "title";
+  private step: Step = "about";
   private started = false; // the drive has begun at least once: Esc now shows the pause screen
   private timers: number[] = [];
 
@@ -60,10 +60,11 @@ export class Menu {
   private render() {
     document.body.classList.toggle("in-menu", !this.playing);
     this.root.style.display = this.playing ? "none" : "flex";
-    this.root.classList.toggle("dark", this.step === "briefing" || this.step === "ready");
+    this.root.classList.toggle("dark", this.step === "about" || this.step === "briefing" || this.step === "ready");
     if (this.playing) return;
 
     if (this.started) return this.renderPause();
+    if (this.step === "about") return this.renderAbout();
     if (this.step === "title") return this.renderTitle();
     // The briefing and "ready" draw themselves as they go
   }
@@ -78,6 +79,31 @@ export class Menu {
     button.addEventListener("click", () => this.startBriefing());
     parts.push(button, this.controls(), this.make("div", "footer", MENU.footer));
     this.root.replaceChildren(...parts);
+  }
+
+  // What the simulation is for, and a few facts about the roads it's set on
+  private renderAbout() {
+    const A = MENU.about;
+    const box = this.make("div", "about");
+    box.append(this.make("div", "place", A.label));
+    for (const text of A.paragraphs) box.append(this.make("p", "", text));
+    const facts = this.make("div", "facts");
+    for (const [figure, text] of A.facts) {
+      const row = this.make("div", "fact");
+      row.append(this.make("span", "figure", figure), this.make("span", "", text));
+      facts.append(row);
+    }
+    box.append(facts, this.make("div", "source", A.source));
+    const button = this.make("button", "", A.next);
+    button.addEventListener("click", () => this.toTitle());
+    box.append(button);
+    this.root.replaceChildren(box);
+    button.focus({ preventScroll: true });
+  }
+
+  private toTitle() {
+    this.step = "title";
+    this.render();
   }
 
   private renderPause() {
@@ -128,6 +154,11 @@ export class Menu {
 
   private onKey(e: KeyboardEvent) {
     if (this.playing || e.repeat) return;
+    if (this.step === "about" && (e.code === "Enter" || e.code === "Space")) {
+      e.preventDefault();
+      this.toTitle();
+      return;
+    }
     if (this.step === "briefing" && (e.code === "Enter" || e.code === "Space" || e.code === "KeyS")) {
       this.ready();
       return;

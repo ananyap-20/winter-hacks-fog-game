@@ -16,6 +16,8 @@ export class FogRenderer {
   private blend = 0; // 0 = low beam, 1 = high beam
   private outside = false; // the ending: seen from outside the car, so the inside isn't drawn
   private replay = false; // the ghost replay: fog lifted, no beam glow, no car interior
+  private townWorld = new THREE.Vector3();
+  private carInverse = new THREE.Matrix4();
   private lampBoost = 0; // fog lamps: how much further you see on low beam, eased
   private targetLampBoost = 0;
   // Low-beam visibility right now, and where it's drifting to. High beam scales from it.
@@ -64,6 +66,10 @@ export class FogRenderer {
         lampGlow: { value: 0 },
         lampGlowHeight: { value: CONFIG.fogLamps.glowHeight },
         lampGlowReach: { value: CONFIG.fogLamps.glowReach },
+        townGlow: { value: 0 },
+        townPos: { value: new THREE.Vector3() },
+        townColor: { value: new THREE.Color() },
+        townSpread: { value: new THREE.Vector2(1, 1) },
         carZ: { value: 0 },
         time: { value: 0 },
       },
@@ -100,6 +106,10 @@ export class FogRenderer {
         uniform float lampGlowHeight;
         uniform float lampGlowReach;
         uniform float carZ;
+        uniform float townGlow;
+        uniform vec3 townPos;
+        uniform vec3 townColor;
+        uniform vec2 townSpread;
         uniform float time;
         varying vec2 vUv;
 
@@ -198,6 +208,22 @@ export class FogRenderer {
           }
           col += beamColor * glow * lit * 0.02;
 
+          // 3. The ending: the glow of a town's lights, scattered in the fog towards it. Wide and low,
+          // cut off faster below the horizon, and only as strong as the fog between you and it.
+          if (townGlow > 0.0) {
+            vec3 toTown = townPos - eye;
+            float townDist = length(toTown);
+            vec3 ahead = toTown / townDist;
+            vec3 across = normalize(cross(ahead, vec3(0.0, 1.0, 0.0)));
+            vec3 up = cross(across, ahead);
+            float h = dot(dir, across) / townSpread.x;
+            float v = dot(dir, up) / townSpread.y;
+            if (v < 0.0) v *= 3.0;
+            float facing = step(0.0, dot(dir, ahead));
+            float hazeHere = 1.0 - through(min(dist, townDist), visibility);
+            col += townColor * townGlow * exp(-h * h - v * v) * hazeHere * facing;
+          }
+
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }
@@ -220,6 +246,16 @@ export class FogRenderer {
 
   setReplay(on: boolean) {
     this.replay = on;
+  }
+
+  // The ending's town glow: how strong (0 off), where the town is (world space, bent like the road),
+  // its colour, and how wide and tall the glow spreads (roughly radians)
+  setTown(strength: number, at: THREE.Vector3, color: readonly number[], spread: readonly number[]) {
+    const u = this.quad.material.uniforms;
+    u.townGlow.value = strength;
+    this.townWorld.copy(at);
+    u.townColor.value.setRGB(color[0], color[1], color[2]);
+    u.townSpread.value.set(spread[0], spread[1]);
   }
 
   setLowBeamVisibility(metres: number) {
@@ -290,6 +326,7 @@ export class FogRenderer {
     u.viewToCar.value.copy(car.matrixWorld).invert().multiply(camera.matrixWorld);
     u.projectionInverse.value.copy(camera.projectionMatrixInverse);
     u.carZ.value = car.position.z;
+    if (u.townGlow.value > 0) u.townPos.value.copy(this.townWorld).applyMatrix4(this.carInverse.copy(car.matrixWorld).invert());
 
     camera.layers.set(0);
     r.setRenderTarget(this.target);

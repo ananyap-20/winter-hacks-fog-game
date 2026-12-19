@@ -13,11 +13,12 @@ type StageId = keyof typeof GUIDE.stages;
 const ORDER: StageId[] = [
   "slow", "lowBeam", "fogLamps", "demist", "steady", "distance", "brake", "hazards", "pullAway", "patch",
   "pileup", "pileupHazards", "pileupWait", "pileupGo",
-  "tractor", "tractorPass", "trouble", "pullIn", "parkHazards", "dhabaWait", "dhabaGo",
-  "slowTruck",
+  "cattle", "cattleWait",
+  "tractor", "tractorWait", "tractorPass", "tired", "pullIn", "parkHazards", "dhabaWait", "dhabaGo",
+  "wrongWay",
 ];
 // The tasks during which the next event on the road may come (the rest hold it back)
-const LETS_TRAFFIC_COME: StageId[] = ["distance", "pileup", "tractor", "trouble", "slowTruck"];
+const LETS_TRAFFIC_COME: StageId[] = ["distance", "pileup", "cattle", "tractor", "tired", "wrongWay"];
 
 export class Guide {
   private active = false;
@@ -98,8 +99,6 @@ export class Guide {
       }
     }
     e.hold = !LETS_TRAFFIC_COME.includes(this.id as StageId);
-    // The drive ends when the slow truck turns off: tick the last task
-    if (this.id === "slowTruck" && e.state === "finished" && !this.done) this.finishNow();
     if (!e.driving) {
       hideHint();
       this.list.style.display = "none"; // the crash, replay and rewind have the screen
@@ -218,31 +217,59 @@ export class Guide {
       case "pileupGo":
         finished = kmh > G.pullAwayKmh && !car.hazards;
         break;
+      case "cattle":
+        if (!this.showing && e.cattleGap > CONFIG.cattle.showWithin) return hideHint();
+        if (inOtherLane) urgent = GUIDE.backInLane;
+        finished = (kmh < 2 && e.cattleGap > 0) || e.cattleClear;
+        break;
+      case "cattleWait":
+        if (kmh > 3 && !e.cattleClear && e.cattleGap > 0) urgent = GUIDE.cattleNotYet;
+        finished = e.cattleClear || e.cattleGap === Infinity;
+        break;
+      case "wrongWay":
+        if (!this.showing && e.bikeGap > CONFIG.wrongWay.showWithin) return hideHint();
+        if (inOtherLane) urgent = GUIDE.backInLane;
+        else if (kmh > safe + G.marginKmh && e.bikeGap > 0) urgent = GUIDE.bikeSlower;
+        finished = e.bikeGap < -4;
+        break;
       case "tractor": {
         const gap = e.tractorGap;
-        if (gap === Infinity && e.state !== "tractorAhead" && e.state !== "waiting") {
+        if (gap === Infinity && e.state !== "tractorAhead" && e.state !== "waiting" && e.state !== "cattle") {
           // You overtook it (into the other lane, in fog): on with the drive, no ticks
-          this.skipTo("trouble");
+          this.skipTo("tired");
           return hideHint();
         }
         if (!this.showing && gap > CONFIG.tractor.showWithin) return hideHint();
         if (inOtherLane) urgent = GUIDE.backInLane;
-        finished = e.state === "tractorPulling";
+        finished = e.tractorFollowed > CONFIG.tractor.waitTaskAfter || e.state === "tractorPulling";
         break;
       }
+      case "tractorWait":
+        if (e.tractorGap === Infinity && e.state !== "tractorAhead") {
+          this.skipTo("tired"); // you overtook it anyway: on with the drive, no ticks
+          return hideHint();
+        }
+        if (inOtherLane) urgent = GUIDE.backInLane;
+        finished = e.state === "tractorPulling";
+        break;
       case "tractorPass":
         if (kmh > G.passKmh) urgent = GUIDE.passSlowly;
         finished = e.tractorGap === Infinity;
         break;
-      case "trouble":
-        if (e.state !== "trouble") return hideHint(); // not yet
-        if (!this.showing && car.heat < CONFIG.trouble.dhabaAtHeat) return hideHint(); // let the gauge climb first
+      case "tired":
+        if (e.state !== "tired") return hideHint(); // not yet
+        if (e.drifting) {
+          showHint(GUIDE.drifting, 0.2); // even before the task shows: you've nodded off
+          return;
+        }
+        if (!this.showing && car.drowsy < CONFIG.tired.dhabaAt) return hideHint(); // let it creep up first
         if (kmh < 1 && !e.offRoad) urgent = GUIDE.notOnRoad;
-        finished = e.dhabaGap < CONFIG.trouble.showDhabaWithin || e.offRoad;
+        finished = e.dhabaGap < CONFIG.tired.showDhabaWithin || e.offRoad;
         break;
       case "pullIn":
         const pullingOff = car.laneX < CONFIG.road.laneX - 0.5;
-        if (e.dhabaGap < -CONFIG.dhaba.length + 12 && !pullingOff) urgent = GUIDE.missedDhaba;
+        if (e.drifting) urgent = GUIDE.drifting;
+        else if (e.dhabaGap < -CONFIG.dhaba.length + 12 && !pullingOff) urgent = GUIDE.missedDhaba;
         else if (kmh < 1 && !e.offRoad) urgent = GUIDE.notOnRoad;
         finished = e.state === "parked";
         break;
@@ -251,18 +278,13 @@ export class Guide {
         break;
       case "dhabaWait":
         this.held = kmh < 1 && car.hazards ? this.held + dt : 0;
-        if (this.held > CONFIG.trouble.waitSeconds) {
+        if (this.held > CONFIG.tired.waitSeconds) {
           e.dhabaWaited();
           finished = true;
         }
         break;
       case "dhabaGo":
         finished = e.state === "waiting" && !car.hazards;
-        break;
-      case "slowTruck":
-        if (!this.showing && e.slowGap > this.fog.visibility && e.state !== "slowLeaving") return hideHint();
-        if (inOtherLane) urgent = GUIDE.backInLane;
-        finished = e.state === "finished";
         break;
     }
     if (finished) return this.finishNow();

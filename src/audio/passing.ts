@@ -8,7 +8,7 @@ import { audioContext } from "./cabin";
 // whoosh that drops away behind you.
 export interface SoundSource {
   group: THREE.Group; // hidden when its y is below -100
-  kind: "car" | "truck" | "tractor";
+  kind: "car" | "truck" | "tractor" | "bike";
 }
 
 interface Voice {
@@ -58,7 +58,7 @@ export class PassingSounds {
       if (Math.hypot(vx, vz) > 80) continue; // it jumped (placed somewhere new): wait for the next frame
 
       // From you to its middle (its origin is its back; it faces -z, or +z when oncoming)
-      const length = s.kind === "truck" ? 9 : s.kind === "tractor" ? 8.4 : 4.2;
+      const length = s.kind === "truck" ? 9 : s.kind === "tractor" ? 8.4 : s.kind === "bike" ? 2 : 4.2;
       const mid = p.z + (vz > 0.5 ? length / 2 : -length / 2);
       const dx = p.x - you.x;
       const dz = mid - you.z;
@@ -102,7 +102,7 @@ export class PassingSounds {
     src.start(c.currentTime + Math.random()); // so no two voices hiss in step
 
     const engine = c.createOscillator();
-    engine.type = s.kind === "car" ? "sawtooth" : "square"; // diesels: knockier
+    engine.type = s.kind === "car" || s.kind === "bike" ? "sawtooth" : "square"; // diesels: knockier
     engine.frequency.value = CONFIG.passing[s.kind].hz;
     const lp = c.createBiquadFilter();
     lp.type = "lowpass";

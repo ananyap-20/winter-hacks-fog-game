@@ -78,7 +78,8 @@
   color: #6a6f73;
 }
 
-body.in-menu #hud {
+body.in-menu #hud,
+body.in-menu #hint {
   visibility: hidden;
 }
 
@@ -104,3 +105,54 @@ body.in-menu #hud {
   color: #6a6f73;
 }
 
+
+/* The first screen: what this is for */
+#start .about {
+  max-width: 62ch;
+  text-align: left;
+}
+
+#start .about .place {
+  text-align: center;
+}
+
+#start .about p {
+  margin: 0 0 14px;
+  color: #9ba0a4;
+}
+
+#start .about .facts {
+  margin-top: 26px;
+  display: grid;
+  gap: 10px;
+}
+
+#start .about .fact {
+  display: grid;
+  grid-template-columns: 8ch 1fr;
+  gap: 16px;
+  align-items: baseline;
+}
+
+#start .about .figure {
+  color: #cfd3d6;
+  font-size: 18px;
+  text-align: right;
+}
+
+#start .about .source {
+  margin-top: 18px;
+  font-size: 11px;
+  color: #6a6f73;
+}
+
+#start .about button {
+  display: block;
+  margin: 34px auto 0;
+}
+
+/* Tall screens (the about screen) scroll on short windows instead of losing their top */
+#start {
+  overflow-y: auto;
+  justify-content: safe center;
+}

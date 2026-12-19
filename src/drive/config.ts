@@ -153,11 +153,55 @@ export const CONFIG = {
     dashPeriod: 10,
     // Distance between the white posts at the roadside.
     postSpacing: 20,
-    treesPerSegment: 8, // most are shown; a few stretches are open fields
-    bushesPerSegment: 6,
     shoulder: 1.6, // metres of dirt shoulder each side
-    poleEvery: 2, // an electricity pole every this many segments
     milestoneEvery: 10,
+  },
+
+  // What grows beside the road (see roadside.ts). It comes in stretches, each side on its own.
+  roadside: {
+    zoneCells: [5, 4], // how many 20 m segments a stretch lasts: left side, right side
+    matchChance: 0.45, // how often the right side copies the left (two groves make a tree tunnel)
+    weights: { grove: 0.3, grass: 0.27, farm: 0.25, mixed: 0.18 }, // how common each kind is
+    // How many of each thing per side per 20 m segment. A clump is 3 to 6 tufts of dry grass.
+    counts: {
+      grove: { trees: 15, bushes: 5, clumps: 2 },
+      grass: { trees: 1, bushes: 3, clumps: 13 },
+      farm: { trees: 0, bushes: 1, clumps: 4 },
+      mixed: { trees: 5, bushes: 3, clumps: 5 },
+    },
+    max: { trees: 36, bushes: 12, grass: 170, crops: 150 }, // per segment, both sides
+    lean: 2.5, // metres a grove tree's crown can lean out over the road edge
+    canopyClear: 4.6, // metres up the underside of a leaning crown stays, clear of trucks
+    loneTreeOut: [16, 38], // metres out from the shoulder for a lone tree in the fields...
+    loneTreeChance: 0.35, // ...and how often a field segment has one
+    cropRows: 14,
+    rowSpacing: 1.4, // metres between crop rows
+    cropHeight: [0.25, 0.5],
+    grassHeight: [0.35, 0.95],
+    vergeWidth: 40, // metres of coloured ground beside each shoulder
+    ground: { grove: 0x16140f, grass: 0x27221a, farm: 0x1a1d15, mixed: 0x1d1a16 },
+    colors: {
+      leaves: [0x1c241c, 0x1a2119, 0x222a1f, 0x1f2620],
+      trunk: 0x2a2520,
+      bush: [0x1f271d, 0x26251a, 0x1b2219],
+      grass: [0x463f2e, 0x3d3729, 0x4f4733, 0x353024], // dry, straw-coloured: it lights up in the beams
+      crops: [0x1f2a19, 0x24301c, 0x3a3a1e], // young wheat, and mustard
+      bund: 0x2a241c,
+    },
+  },
+
+  // Wooden poles with wires down the right side of the road (see wires.ts)
+  wires: {
+    spacing: 36, // metres between poles...
+    jitter: 8, // ...give or take this much
+    out: [1.2, 2.6], // metres beyond the shoulder
+    height: [6.2, 7.6],
+    lean: 0.07, // radians, at most, each way: they're old and crooked
+    sag: [0.5, 1.0], // metres the wires droop in the middle
+    thirdWire: 0.4, // how many poles carry a lower wire too
+    points: 10, // points along each wire
+    wood: 0x2e2620,
+    wire: 0x0c0c0c,
   },
 
   // The one broken stretch of potholes, put just ahead of the braking truck (see damage.ts)
@@ -407,7 +451,41 @@ export const CONFIG = {
     cameraBack: 7, // behind the car where it starts
     fov: 50,
     rise: 0.35, // metres the camera rises over the shot
-    visibility: 75, // low-beam visibility for the shot, so the car takes a while to go
+    visibility: 150, // visibility when the shot starts: thinner than on the drive, so the town shows at once...
+    clearVisibility: 240, // ...thinning to this...
+    clearAfter: 0, // ...starting this many seconds in...
+    clearTime: 6, // ...over these seconds
+    stopBefore: 25, // metres before the town the car pulls up
+    // A small town far down the road: a line of sodium street lamps leading to it, lit windows either
+    // side, a few white tube lights, and a warm haze over it all. Seen through the thinning fog.
+    town: {
+      distance: 190, // metres ahead of the camera to its near edge
+      depth: 70, // metres deep
+      width: 150, // metres across
+      // A village at night: only a few lights still on
+      windows: 16,
+      lampsAlongRoad: 4,
+      tubes: 3,
+      // Far brighter than white: only a little of each gets through the fog at this distance
+      sodium: [34, 16, 5], // street lamps: orange
+      window: [22, 15, 7], // lit windows: warm yellow
+      tube: [20, 23, 23], // tube lights: cold white, a few
+      glow: 0.22, // the faint haze over the village, scattered in the fog (0 for none)
+      glowColor: [0.42, 0.3, 0.16],
+      glowSpread: [0.16, 0.05], // how wide and how tall the haze is, roughly radians
+      glowHeight: 5, // metres up its middle is
+      // Lone lamp posts by the road on the way there, before the village starts
+      posts: {
+        from: 115, // metres before the village's near edge, the first one...
+        every: 32, // ...then one every this many metres, on alternate sides
+        height: 7,
+        color: [17, 9, 3], // sodium, a bit tired
+        tubeEvery: 3, // every third one is a cold tube light instead
+        hum: 0.08, // how much the working ones waver
+        dipsPerSecond: 0.25, // how often one dips out for a moment
+        faulty: [1, 3], // which ones (counting from the first) are failing and stutter on and off
+      },
+    },
     textAfter: 6, // seconds into the shot before the words fade in
     againAfter: 10, // and before "drive again"
   },
@@ -437,31 +515,69 @@ export const CONFIG = {
     kmh: 18,
     length: 8.4, // metres, trolley and tractor
     wait: [3, 5], // seconds after the pile-up before it's out there
-    spawnGap: 65, // metres ahead where it appears, beyond the fog
+    spawnGap: 55, // metres ahead where it appears, beyond the fog
     showWithin: 30, // metres: the task shows once its reflectors can be seen
     // Its reflectors only light up in your headlights: dark beyond `reach` metres (low beam; high
     // beam reaches further), brightest close up.
     reflector: { dim: 0.04, bright: 2.6, reachLow: 28, reachHigh: 45 },
-    followWithin: [5, 26], // metres behind it that count as following: close enough to see it
-    followSlack: 6, // km/h faster than it still counts as matching its speed
-    pullOverAfter: 4, // seconds of following before it pulls onto the shoulder to let you by
+    followWithin: [5, 32], // metres behind it that count as following: close enough to see it
+    followSlack: 10, // km/h faster than it still counts as matching its speed
+    pullOverAfter: 6, // seconds of following before it pulls onto the shoulder to let you by
+    waitTaskAfter: 1, // seconds of following before "don't overtake" shows
     pullX: -4.6, // where it stops: half off the road
-    steer: 0.22, // radians of turn per metre it still has to go left
-    maxTurn: 0.3, // radians: the sharpest it turns
-    turnRate: 0.45, // radians a second it can turn the wheel
+    steer: 0.35, // radians of turn per metre it still has to go left
+    maxTurn: 0.4, // radians: the sharpest it turns
+    turnRate: 0.9, // radians a second it can turn the wheel
     slowWithin: 0.45, // metres from where it's heading: it starts braking
-    stopDecel: 1.4,
+    stopDecel: 2.6,
   },
 
-  // The engine overheating and the stop at a dhaba (see dhaba.ts and the guided drive)
-  trouble: {
-    wait: [4, 7], // seconds after the tractor before the gauge starts to climb
-    heatUp: 12, // seconds for the gauge to climb to the warning
-    dhabaAtHeat: 0.85, // the gauge this high: the warning shows, and the dhaba is placed ahead
-    limitFrom: 45, // km/h: the most the car will do once the warning is on, falling to...
-    limitTo: 18, // ...this, over...
-    limitOver: 25, // ...these seconds
-    dhabaGap: 170, // metres ahead the dhaba is when the warning comes on
+  // Buffaloes crossing the road (guided drive, src/drive/cattle.ts)
+  cattle: {
+    wait: [3, 5], // seconds after the pile-up before they're out there
+    spawnGap: 60, // metres ahead, beyond the fog
+    showWithin: 32, // metres: the task shows (about when the eyeshine shows)
+    startWithin: 26, // metres: once you're this close, or stopped, they start across
+    walk: 1.1, // m/s
+    delays: [0, 1.6], // seconds after that each one sets off
+    startX: [-1.3, -4.4], // the first in your lane, the second on the verge
+    zOffset: [0, -2.2],
+    offX: 5.2, // where they stop, on the far verge
+    eyeshine: { dim: 0, bright: 1.4, reachLow: 30, reachHigh: 45 },
+  },
+
+  // A motorbike coming the wrong way down your lane (guided drive, src/drive/motorbike.ts)
+  wrongWay: {
+    wait: [4, 6], // seconds after the dhaba
+    spawnGap: 130, // metres ahead: its lamp shows through the fog well before it does
+    showWithin: 85, // metres: the task shows
+    kmh: 28,
+    startX: -2.35, // the left half of your lane
+    edgeX: -3.45, // where it swerves to, on the edge
+    seeAt: 22, // metres: its rider sees your lights...
+    reaction: 0.4, // ...takes this long to react...
+    sideSpeed: 1.1, // ...and swerves this fast (m/s). At up to about 54 km/h there's time: just over the safe speed
+    slowDecel: 2.5,
+  },
+
+  // Nodding off at the wheel, and a rest at the dhaba (guided drive, src/drive/encounter.ts)
+  tired: {
+    wait: [4, 7], // seconds after the tractor before you start to get sleepy
+    sleepyAfter: 16, // seconds from wide awake to really sleepy
+    blinksFrom: 0.15, // how sleepy before the slow blinks start
+    sleepsFrom: 0.55, // ...and before a blink can turn into a few seconds' sleep
+    dhabaAt: 0.8, // this sleepy: the task shows, and the dhaba is placed ahead
+    blink: 0.25, // seconds: a heavy blink
+    sleep: [0.5, 0.8], // seconds asleep, at first...
+    longerPerSecond: 0.03, // ...and this much longer for every second you push on after that
+    gapFrom: 5, // seconds between blinks when you're just starting to tire...
+    gapTo: 3.2, // ...and when you're really sleepy
+    closeTime: 0.15, // seconds for the lids to close, or open
+    droop: 0.3, // how far your lids hang between blinks, when really sleepy
+    drift: 0.55, // m/s the car wanders towards the edge while you doze
+    vergeX: -3.1, // past here the tyres thud on the rough edge, and it wakes you
+    ditchX: -4.3, // past here you're off the road: a crash
+    dhabaGap: 170, // metres ahead the dhaba is when the task shows
     showDhabaWithin: 70, // metres: the pull-in task shows here
     pullInX: -7.5, // where the car parks on the forecourt
     shoulderX: -4.4, // where it stops if you missed the dhaba
@@ -557,6 +673,7 @@ export const CONFIG = {
     car: { roar: 1.6, engine: 0.3, hz: 62 },
     truck: { roar: 1.1, engine: 0.4, hz: 38 },
     tractor: { roar: 0.15, engine: 0.35, hz: 24 }, // slow, and a loud old diesel
+    bike: { roar: 0.25, engine: 0.3, hz: 46 }, // a small single-cylinder
   },
 
   crash: {

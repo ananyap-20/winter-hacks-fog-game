@@ -26,9 +26,14 @@ export class Car {
   mist = new Mist();
   // Which lane the car is heading for. A and D change it. 0 = its own lane, the left one.
   laneX: number = CONFIG.road.laneX;
-  // Engine trouble: the temperature gauge (0 normal, 1 the warning) and the most the engine will do
+  // Unused now that the engine never overheats: the temperature gauge and a power limit
   heat = 0;
   limitKmh: number | null = null;
+  // Tiredness (set by the encounter): how sleepy you are, 0 to 1; how shut your eyes are, 0 open to
+  // 1 shut; and how far the car has wandered from its lane while you nodded off. [D] steers it back.
+  drowsy = 0;
+  eyes = 0;
+  driftX = 0;
   // Where [A] takes the car off the road (a dhaba forecourt, the shoulder), or null to just keep left
   pullOffX: number | null = null;
   private heading = 0; // radians the car is turned: + is towards the right of the road
@@ -181,7 +186,11 @@ export class Car {
     // [D] moves right: off the shoulder back into your lane, or out into the other lane.
     // [A] moves left: back into your lane, or off the road when there's somewhere to pull off.
     const offRoad = this.laneX < CONFIG.road.laneX - 0.5;
-    if (input.justPressed("KeyD")) this.laneX = offRoad ? CONFIG.road.laneX : CONFIG.lane.rightX;
+    // Drifting off the road: [D] only brings you back, it doesn't send you into the other lane
+    if (input.justPressed("KeyD")) {
+      if (this.driftX < -0.15) this.driftX = 0;
+      else this.laneX = offRoad ? CONFIG.road.laneX : CONFIG.lane.rightX;
+    }
     if (input.justPressed("KeyA")) {
       const inLane = Math.abs(this.laneX - CONFIG.road.laneX) < 0.1;
       this.laneX = inLane && this.pullOffX !== null ? this.pullOffX : offRoad ? this.laneX : CONFIG.road.laneX;
@@ -207,13 +216,13 @@ export class Car {
   // movement is the forward speed times the sine of the heading, so no speed means no sideways.
   private steer(dt: number) {
     const L = CONFIG.lane;
-    const err = this.laneX - this.group.position.x;
+    const err = this.laneX + this.driftX - this.group.position.x;
     const grip = Math.min(this.speed / L.fullSteerSpeed, 1); // barely steers while crawling
     const target = Math.min(Math.max(err * L.steerGain, -L.maxHeading), L.maxHeading) * grip;
     this.heading += (target - this.heading) * Math.min(1, L.response * dt);
     if (Math.abs(err) < 0.02 && Math.abs(this.heading) < 0.01) {
       this.heading = 0;
-      this.group.position.x = this.laneX;
+      this.group.position.x = this.laneX + this.driftX;
     }
     this.group.position.z -= this.speed * Math.cos(this.heading) * dt;
     this.group.position.x += this.speed * Math.sin(this.heading) * dt;
@@ -296,6 +305,7 @@ export class Car {
     this.bounce.reset();
     this.heat = 0;
     this.limitKmh = null;
+    this.drowsy = this.eyes = this.driftX = 0;
     this.pullOffX = null;
     this.dive = this.diveV = 0;
     this.cruise = false;

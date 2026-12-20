@@ -1,0 +1,195 @@
+{
+  "id": "agra-lucknow",
+  "name": "Agra to Lucknow (Expressway)",
+  "lengthKm": 330.2,
+  "source": "OpenStreetMap contributors (route from OSRM, road types from OSM place nodes)",
+  "places": [
+    {
+      "name": "Agra",
+      "km": 0.3
+    },
+    {
+      "name": "Fatehabad",
+      "km": 38.5
+    },
+    {
+      "name": "Karhal",
+      "km": 105.5
+    },
+    {
+      "name": "Lucknow",
+      "km": 328.8
+    }
+  ],
+  "stretches": [
+    {
+      "startKm": 0,
+      "endKm": 4.3,
+      "roadType": "town",
+      "start": [
+        27.1767,
+        78.0081
+      ],
+      "end": [
+        27.1625,
+        78.0368
+      ]
+    },
+    {
+      "startKm": 4.3,
+      "endKm": 9.8,
+      "roadType": "highway",
+      "start": [
+        27.1625,
+        78.0368
+      ],
+      "end": [
+        27.1434,
+        78.0847
+      ]
+    },
+    {
+      "startKm": 9.8,
+      "endKm": 10.8,
+      "roadType": "village",
+      "start": [
+        27.1434,
+        78.0847
+      ],
+      "end": [
+        27.1374,
+        78.0922
+      ]
+    },
+    {
+      "startKm": 10.8,
+      "endKm": 21.8,
+      "roadType": "highway",
+      "start": [
+        27.1374,
+        78.0922
+      ],
+      "end": [
+        27.1233,
+        78.1677
+      ]
+    },
+    {
+      "startKm": 21.8,
+      "endKm": 23.5,
+      "roadType": "village",
+      "start": [
+        27.1233,
+        78.1677
+      ],
+      "end": [
+        27.1112,
+        78.1789
+      ]
+    },
+    {
+      "startKm": 23.5,
+      "endKm": 32,
+      "roadType": "highway",
+      "start": [
+        27.1112,
+        78.1789
+      ],
+      "end": [
+        27.0655,
+        78.2446
+      ]
+    },
+    {
+      "startKm": 32,
+      "endKm": 34.8,
+      "roadType": "village",
+      "start": [
+        27.0655,
+        78.2446
+      ],
+      "end": [
+        27.0587,
+        78.2711
+      ]
+    },
+    {
+      "startKm": 34.8,
+      "endKm": 38,
+      "roadType": "highway",
+      "start": [
+        27.0587,
+        78.2711
+      ],
+      "end": [
+        27.0401,
+        78.2961
+      ]
+    },
+    {
+      "startKm": 38,
+      "endKm": 39,
+      "roadType": "town",
+      "start": [
+        27.0401,
+        78.2961
+      ],
+      "end": [
+        27.0396,
+        78.3061
+      ]
+    },
+    {
+      "startKm": 39,
+      "endKm": 104.8,
+      "roadType": "highway",
+      "start": [
+        27.0396,
+        78.3061
+      ],
+      "end": [
+        27.0158,
+        78.9348
+      ]
+    },
+    {
+      "startKm": 104.8,
+      "endKm": 106,
+      "roadType": "town",
+      "start": [
+        27.0158,
+        78.9348
+      ],
+      "end": [
+        27.0151,
+        78.9474
+      ]
+    },
+    {
+      "startKm": 106,
+      "endKm": 325.5,
+      "roadType": "highway",
+      "start": [
+        27.0151,
+        78.9474
+      ],
+      "end": [
+        26.8459,
+        80.9044
+      ]
+    },
+    {
+      "startKm": 325.5,
+      "endKm": 330.2,
+      "roadType": "town",
+      "start": [
+        26.8459,
+        80.9044
+      ],
+      "end": [
+        26.8467,
+        80.9461
+      ]
+    }
+  ]
+}

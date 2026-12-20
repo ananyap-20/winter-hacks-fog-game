@@ -26,17 +26,25 @@ export const MENU = {
     next: "continue",
   },
 
+  name: "fogbound",
   place: "north india · december",
   headline: "The fog came down an hour ago.\nYou just want to get home.",
   description:
     "A short game about driving at night in winter fog, and the few seconds you get when something appears in front of you. Every danger in it is real.",
-  // The roads you can pick on the title screen. id matches data/corridors. The drive itself is the same
-  // fog highway; the road sets the briefing and the forecast you are told about.
+  // The roads you can pick on the title screen. id matches data/corridors and src/drive/roads.ts, which
+  // gives each road its own bends, hills and roadside. `note` is the line on the card.
   roadsLabel: "choose your road",
   roads: [
-    { id: "delhi-karnal", name: "Delhi to Karnal", road: "NH-44", note: "the old Grand Trunk Road: towns, villages, dhabas" },
-    { id: "ambala-ludhiana", name: "Ambala to Ludhiana", road: "NH-44", note: "Punjab, flat fields and fog banks" },
-    { id: "delhi-agra", name: "Delhi to Agra", road: "the Yamuna Expressway", note: "long and straight: fog and speed" },
+    { id: "delhi-karnal", name: "Delhi to Karnal", road: "NH-44", note: "Grand Trunk Road: towns into villages" },
+    { id: "ambala-ludhiana", name: "Ambala to Ludhiana", road: "NH-44", note: "Punjab wheat fields, fog on open ground" },
+    { id: "delhi-agra", name: "Delhi to Agra", road: "the Yamuna Expressway", note: "wide sweeping curves, easy to speed" },
+    { id: "delhi-hisar", name: "Delhi to Hisar", road: "NH-9", note: "mustard fields, tractors, village bends" },
+    { id: "delhi-dehradun", name: "Delhi to Dehradun", road: "the Delhi-Meerut Expressway and NH-334", note: "forest and foothill climbs" },
+    { id: "agra-lucknow", name: "Agra to Lucknow", road: "the Agra-Lucknow Expressway", note: "empty expressway, stopped trucks" },
+    { id: "amritsar-jalandhar", name: "Amritsar to Jalandhar", road: "the GT Road, NH-3", note: "tree avenue, a bend every few hundred metres" },
+    { id: "chandigarh-shimla", name: "Chandigarh to Shimla", road: "NH-5", note: "steep hill road, pine and a drop" },
+    { id: "pathankot-jammu", name: "Pathankot to Jammu", road: "NH-44", note: "dry hills and river bridges" },
+    { id: "bathinda-sirsa", name: "Bathinda to Sirsa", road: "a state road", note: "quiet cotton country, no lamps" },
   ],
   start: "start driving",
   plan: "back to the planner", // the front page: a trip, a departure time, a guess of your stopping distance
@@ -51,6 +59,7 @@ export const MENU = {
   // network never holds the briefing up.
   briefing: [
     "{route}",
+    "{feature}",
     "{forecast}",
     "Saturday, 11:10 at night.",
   ],

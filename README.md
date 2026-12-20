@@ -1,4 +1,4 @@
-# Winter fog driving: a planner and a simulation
+# Fogbound: a winter fog planner and driving simulation
 
 Built for the WeMakeDevs x AWS Builder Center Winter Hacks (17 to 20 Dec 2026).
 

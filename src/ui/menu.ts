@@ -2,8 +2,9 @@ import "./menu.css";
 import { MENU } from "../story/menu";
 import { getTonight, type Tonight } from "../plan/tonight";
 import { forecastLines } from "../plan/briefing";
-import { loadSession, saveSession, type PlanSession } from "../plan/session";
+import { loadSession, type PlanSession } from "../plan/session";
 import { MenuMusic } from "../audio/menuMusic";
+import { ROAD, roadById, saveRoad } from "../drive/roads";
 import { setGuess } from "../drive/runLog";
 
 // The start of the game, and the pause screen you get when you press Esc.
@@ -12,17 +13,28 @@ import { setGuess } from "../drive/runLog";
 // The game itself only runs while `playing` is true.
 type Step = "about" | "title" | "briefing" | "ready" | "game";
 
+// Set just before the page reloads for a new road, and used once
+function takeSkipAbout() {
+  try {
+    const yes = sessionStorage.getItem("fog.skipAbout") !== null;
+    sessionStorage.removeItem("fog.skipAbout");
+    return yes;
+  } catch {
+    return false;
+  }
+}
+
 export class Menu {
   playing = false;
 
   private root = document.getElementById("start")!;
   private fade = document.createElement("div"); // black over everything, faded out when the drive starts
-  private step: Step = "about";
   private started = false; // the drive has begun at least once: Esc now shows the pause screen
   private timers: number[] = [];
   private tonight: Tonight | null = null; // tonight's forecast, once it has arrived. null until then
   private music = new MenuMusic(); // quiet synth, from the first click until the drive starts
-  private road = loadSession()?.corridor ?? MENU.roads[0].id; // the road picked on the title screen
+  private road = ROAD.id; // the road this page was loaded with (src/drive/roads.ts)
+  private step: Step = takeSkipAbout() ? "title" : "about"; // after a road change the page reloads: straight back to the title
 
   constructor(private canvas: HTMLCanvasElement) {
     this.fade.style.cssText =
@@ -31,7 +43,6 @@ export class Menu {
 
     // Start fetching tonight's forecast now, so it is usually back by the briefing. Never waited for.
     setGuess(loadSession()?.guessM ?? null); // the planner's guess, for the run summary
-    if (!MENU.roads.some((r) => r.id === this.road)) this.road = MENU.roads[0].id;
     this.fetchTonight();
     // Browsers keep sound off until the first click or key press, so the music starts then
     const startMusic = () => {
@@ -111,6 +122,7 @@ export class Menu {
 
   private renderTitle() {
     const parts: HTMLElement[] = [
+      this.make("div", "gamename", MENU.name),
       this.make("div", "place", MENU.place),
       this.make("h1", "headline", MENU.headline),
       this.make("p", "description", MENU.description),
@@ -145,11 +157,14 @@ export class Menu {
 
   private pickRoad(id: string) {
     if (id === this.road) return;
-    this.road = id;
-    const session = loadSession();
-    if (session) saveSession({ ...session, corridor: id });
-    this.fetchTonight();
-    this.render();
+    // The bends and hills are patched into the shaders when the page loads, so a new road needs a reload.
+    saveRoad(id);
+    try {
+      sessionStorage.setItem("fog.skipAbout", "1");
+    } catch {
+      // the about screen shows again: harmless
+    }
+    window.location.reload();
   }
 
   // What the player planned on the planner page, and their guess, which the run is compared with
@@ -214,7 +229,7 @@ export class Menu {
     this.root.replaceChildren(box);
     MENU.briefing.forEach((line, i) => {
       const road = MENU.roads.find((x) => x.id === this.road) ?? MENU.roads[0];
-      const text = line === "{route}" ? `${road.name}, on ${road.road}.` : line;
+      const text = line === "{route}" ? `${road.name}, on ${road.road}.` : line === "{feature}" ? (roadById(road.id)?.feature ?? "") : line;
       const p = this.make("p", line === "{forecast}" ? "line forecast" : "line", line === "{forecast}" ? "" : text);
       box.append(p);
       this.later(MENU.briefingFirst + i * MENU.briefingEach, () => {

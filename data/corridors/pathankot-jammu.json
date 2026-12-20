@@ -1,0 +1,263 @@
+{
+  "id": "pathankot-jammu",
+  "name": "Pathankot to Jammu (NH44)",
+  "lengthKm": 108.1,
+  "source": "OpenStreetMap contributors (route from OSRM, road types from OSM place nodes)",
+  "places": [
+    {
+      "name": "Pathankot",
+      "km": 0
+    },
+    {
+      "name": "Sujanpur",
+      "km": 10.8
+    },
+    {
+      "name": "Lakhanpur",
+      "km": 20
+    },
+    {
+      "name": "Kathua",
+      "km": 26.5
+    },
+    {
+      "name": "Samba",
+      "km": 70.8
+    },
+    {
+      "name": "Vijaypur",
+      "km": 81.8
+    },
+    {
+      "name": "Bari Brahmana",
+      "km": 94.8
+    },
+    {
+      "name": "Jammu",
+      "km": 107.3
+    }
+  ],
+  "stretches": [
+    {
+      "startKm": 0,
+      "endKm": 2.8,
+      "roadType": "town",
+      "start": [
+        32.2643,
+        75.6421
+      ],
+      "end": [
+        32.2637,
+        75.6213
+      ]
+    },
+    {
+      "startKm": 2.8,
+      "endKm": 9.5,
+      "roadType": "highway",
+      "start": [
+        32.2637,
+        75.6213
+      ],
+      "end": [
+        32.3026,
+        75.6021
+      ]
+    },
+    {
+      "startKm": 9.5,
+      "endKm": 12.3,
+      "roadType": "town",
+      "start": [
+        32.3026,
+        75.6021
+      ],
+      "end": [
+        32.3264,
+        75.5957
+      ]
+    },
+    {
+      "startKm": 12.3,
+      "endKm": 17.5,
+      "roadType": "highway",
+      "start": [
+        32.3264,
+        75.5957
+      ],
+      "end": [
+        32.3706,
+        75.6022
+      ]
+    },
+    {
+      "startKm": 17.5,
+      "endKm": 21.5,
+      "roadType": "town",
+      "start": [
+        32.3706,
+        75.6022
+      ],
+      "end": [
+        32.3794,
+        75.5789
+      ]
+    },
+    {
+      "startKm": 21.5,
+      "endKm": 23.8,
+      "roadType": "highway",
+      "start": [
+        32.3794,
+        75.5789
+      ],
+      "end": [
+        32.3766,
+        75.5558
+      ]
+    },
+    {
+      "startKm": 23.8,
+      "endKm": 29,
+      "roadType": "town",
+      "start": [
+        32.3766,
+        75.5558
+      ],
+      "end": [
+        32.3993,
+        75.5074
+      ]
+    },
+    {
+      "startKm": 29,
+      "endKm": 59.5,
+      "roadType": "highway",
+      "start": [
+        32.3993,
+        75.5074
+      ],
+      "end": [
+        32.5101,
+        75.2157
+      ]
+    },
+    {
+      "startKm": 59.5,
+      "endKm": 60.5,
+      "roadType": "village",
+      "start": [
+        32.5101,
+        75.2157
+      ],
+      "end": [
+        32.5161,
+        75.2078
+      ]
+    },
+    {
+      "startKm": 60.5,
+      "endKm": 69.3,
+      "roadType": "highway",
+      "start": [
+        32.5161,
+        75.2078
+      ],
+      "end": [
+        32.5537,
+        75.1275
+      ]
+    },
+    {
+      "startKm": 69.3,
+      "endKm": 72.3,
+      "roadType": "town",
+      "start": [
+        32.5537,
+        75.1275
+      ],
+      "end": [
+        32.571,
+        75.1035
+      ]
+    },
+    {
+      "startKm": 72.3,
+      "endKm": 80.3,
+      "roadType": "highway",
+      "start": [
+        32.571,
+        75.1035
+      ],
+      "end": [
+        32.5626,
+        75.0331
+      ]
+    },
+    {
+      "startKm": 80.3,
+      "endKm": 83.3,
+      "roadType": "town",
+      "start": [
+        32.5626,
+        75.0331
+      ],
+      "end": [
+        32.5707,
+        75.0027
+      ]
+    },
+    {
+      "startKm": 83.3,
+      "endKm": 93.3,
+      "roadType": "highway",
+      "start": [
+        32.5707,
+        75.0027
+      ],
+      "end": [
+        32.6257,
+        74.9209
+      ]
+    },
+    {
+      "startKm": 93.3,
+      "endKm": 96.3,
+      "roadType": "town",
+      "start": [
+        32.6257,
+        74.9209
+      ],
+      "end": [
+        32.6459,
+        74.9025
+      ]
+    },
+    {
+      "startKm": 96.3,
+      "endKm": 104,
+      "roadType": "highway",
+      "start": [
+        32.6459,
+        74.9025
+      ],
+      "end": [
+        32.6929,
+        74.8488
+      ]
+    },
+    {
+      "startKm": 104,
+      "endKm": 108.1,
+      "roadType": "town",
+      "start": [
+        32.6929,
+        74.8488
+      ],
+      "end": [
+        32.7266,
+        74.857
+      ]
+    }
+  ]
+}

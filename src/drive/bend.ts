@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { CONFIG } from "./config";
+import "./roads"; // sets the shape of the picked road in CONFIG.bend first
 
 // Bends and hills in the road, done in the shader. The game itself stays on a straight line (lanes,
 // vehicles and crashes all work in straight x and z), but every vertex in the world is shifted to the

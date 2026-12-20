@@ -1,9 +1,16 @@
 // The baked routes. Rebuild them with `node data/corridors/build.mjs` (needs the internet).
 // Nothing here calls a network: the JSON files are committed.
 import type { Corridor, RoadType } from "../../shared/types";
+import agraLucknow from "./agra-lucknow.json";
 import ambalaLudhiana from "./ambala-ludhiana.json";
+import amritsarJalandhar from "./amritsar-jalandhar.json";
+import bathindaSirsa from "./bathinda-sirsa.json";
+import chandigarhShimla from "./chandigarh-shimla.json";
 import delhiAgra from "./delhi-agra.json";
+import delhiDehradun from "./delhi-dehradun.json";
+import delhiHisar from "./delhi-hisar.json";
 import delhiKarnal from "./delhi-karnal.json";
+import pathankotJammu from "./pathankot-jammu.json";
 
 const ROAD_TYPES: RoadType[] = ["highway", "town", "village"];
 
@@ -35,7 +42,18 @@ export function checkCorridor(c: Corridor): string[] {
 }
 
 // The JSON files carry road types as plain strings, so we check them before trusting the cast.
-export const CORRIDORS: Corridor[] = ([delhiKarnal, delhiAgra, ambalaLudhiana] as unknown as Corridor[]).map((c) => {
+export const CORRIDORS: Corridor[] = ([
+  delhiKarnal,
+  delhiAgra,
+  ambalaLudhiana,
+  delhiHisar,
+  delhiDehradun,
+  agraLucknow,
+  amritsarJalandhar,
+  chandigarhShimla,
+  pathankotJammu,
+  bathindaSirsa,
+] as unknown as Corridor[]).map((c) => {
   const problems = checkCorridor(c);
   if (problems.length) throw new Error(`Corridor ${c.id} is broken: ${problems.join("; ")}`);
   return c;

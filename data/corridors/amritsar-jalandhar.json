@@ -1,0 +1,221 @@
+{
+  "id": "amritsar-jalandhar",
+  "name": "Amritsar to Jalandhar (GT Road, NH3)",
+  "lengthKm": 80.1,
+  "source": "OpenStreetMap contributors (route from OSRM, road types from OSM place nodes)",
+  "places": [
+    {
+      "name": "Amritsar",
+      "km": 1.5
+    },
+    {
+      "name": "Beas",
+      "km": 42.8
+    },
+    {
+      "name": "Kartarpur",
+      "km": 65
+    },
+    {
+      "name": "Jalandhar",
+      "km": 79.5
+    }
+  ],
+  "stretches": [
+    {
+      "startKm": 0,
+      "endKm": 4.3,
+      "roadType": "town",
+      "start": [
+        31.634,
+        74.8723
+      ],
+      "end": [
+        31.6202,
+        74.904
+      ]
+    },
+    {
+      "startKm": 4.3,
+      "endKm": 8,
+      "roadType": "highway",
+      "start": [
+        31.6202,
+        74.904
+      ],
+      "end": [
+        31.6032,
+        74.9382
+      ]
+    },
+    {
+      "startKm": 8,
+      "endKm": 9,
+      "roadType": "village",
+      "start": [
+        31.6032,
+        74.9382
+      ],
+      "end": [
+        31.5987,
+        74.9473
+      ]
+    },
+    {
+      "startKm": 9,
+      "endKm": 34,
+      "roadType": "highway",
+      "start": [
+        31.5987,
+        74.9473
+      ],
+      "end": [
+        31.5452,
+        75.2011
+      ]
+    },
+    {
+      "startKm": 34,
+      "endKm": 35,
+      "roadType": "village",
+      "start": [
+        31.5452,
+        75.2011
+      ],
+      "end": [
+        31.544,
+        75.2116
+      ]
+    },
+    {
+      "startKm": 35,
+      "endKm": 36.5,
+      "roadType": "highway",
+      "start": [
+        31.544,
+        75.2116
+      ],
+      "end": [
+        31.5421,
+        75.2272
+      ]
+    },
+    {
+      "startKm": 36.5,
+      "endKm": 37.5,
+      "roadType": "village",
+      "start": [
+        31.5421,
+        75.2272
+      ],
+      "end": [
+        31.5398,
+        75.2373
+      ]
+    },
+    {
+      "startKm": 37.5,
+      "endKm": 41.3,
+      "roadType": "highway",
+      "start": [
+        31.5398,
+        75.2373
+      ],
+      "end": [
+        31.5269,
+        75.2739
+      ]
+    },
+    {
+      "startKm": 41.3,
+      "endKm": 44.3,
+      "roadType": "town",
+      "start": [
+        31.5269,
+        75.2739
+      ],
+      "end": [
+        31.5126,
+        75.3003
+      ]
+    },
+    {
+      "startKm": 44.3,
+      "endKm": 47.5,
+      "roadType": "highway",
+      "start": [
+        31.5126,
+        75.3003
+      ],
+      "end": [
+        31.4985,
+        75.3285
+      ]
+    },
+    {
+      "startKm": 47.5,
+      "endKm": 48.5,
+      "roadType": "village",
+      "start": [
+        31.4985,
+        75.3285
+      ],
+      "end": [
+        31.4963,
+        75.3386
+      ]
+    },
+    {
+      "startKm": 48.5,
+      "endKm": 63.5,
+      "roadType": "highway",
+      "start": [
+        31.4963,
+        75.3386
+      ],
+      "end": [
+        31.4464,
+        75.4847
+      ]
+    },
+    {
+      "startKm": 63.5,
+      "endKm": 66.5,
+      "roadType": "town",
+      "start": [
+        31.4464,
+        75.4847
+      ],
+      "end": [
+        31.4284,
+        75.5078
+      ]
+    },
+    {
+      "startKm": 66.5,
+      "endKm": 76.5,
+      "roadType": "highway",
+      "start": [
+        31.4284,
+        75.5078
+      ],
+      "end": [
+        31.353,
+        75.5571
+      ]
+    },
+    {
+      "startKm": 76.5,
+      "endKm": 80.1,
+      "roadType": "town",
+      "start": [
+        31.353,
+        75.5571
+      ],
+      "end": [
+        31.326,
+        75.5762
+      ]
+    }
+  ]
+}

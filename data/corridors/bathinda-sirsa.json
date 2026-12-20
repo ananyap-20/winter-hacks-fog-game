@@ -1,0 +1,143 @@
+{
+  "id": "bathinda-sirsa",
+  "name": "Bathinda to Sirsa (Malwa plains)",
+  "lengthKm": 96.6,
+  "source": "OpenStreetMap contributors (route from OSRM, road types from OSM place nodes)",
+  "places": [
+    {
+      "name": "Bathinda",
+      "km": 0.5
+    },
+    {
+      "name": "Pathrala",
+      "km": 32.8
+    },
+    {
+      "name": "Mandi Dabwali",
+      "km": 38.5
+    },
+    {
+      "name": "Sirsa",
+      "km": 96.3
+    }
+  ],
+  "stretches": [
+    {
+      "startKm": 0,
+      "endKm": 4.8,
+      "roadType": "town",
+      "start": [
+        30.211,
+        74.9456
+      ],
+      "end": [
+        30.18,
+        74.9399
+      ]
+    },
+    {
+      "startKm": 4.8,
+      "endKm": 31.3,
+      "roadType": "highway",
+      "start": [
+        30.18,
+        74.9399
+      ],
+      "end": [
+        30.0046,
+        74.7694
+      ]
+    },
+    {
+      "startKm": 31.3,
+      "endKm": 34,
+      "roadType": "town",
+      "start": [
+        30.0046,
+        74.7694
+      ],
+      "end": [
+        29.9898,
+        74.7482
+      ]
+    },
+    {
+      "startKm": 34,
+      "endKm": 37.8,
+      "roadType": "highway",
+      "start": [
+        29.9898,
+        74.7482
+      ],
+      "end": [
+        29.9691,
+        74.7181
+      ]
+    },
+    {
+      "startKm": 37.8,
+      "endKm": 39.5,
+      "roadType": "town",
+      "start": [
+        29.9691,
+        74.7181
+      ],
+      "end": [
+        29.9592,
+        74.7177
+      ]
+    },
+    {
+      "startKm": 39.5,
+      "endKm": 67,
+      "roadType": "highway",
+      "start": [
+        29.9592,
+        74.7177
+      ],
+      "end": [
+        29.7661,
+        74.8941
+      ]
+    },
+    {
+      "startKm": 67,
+      "endKm": 68,
+      "roadType": "village",
+      "start": [
+        29.7661,
+        74.8941
+      ],
+      "end": [
+        29.7604,
+        74.9014
+      ]
+    },
+    {
+      "startKm": 68,
+      "endKm": 93.5,
+      "roadType": "highway",
+      "start": [
+        29.7604,
+        74.9014
+      ],
+      "end": [
+        29.5623,
+        75.024
+      ]
+    },
+    {
+      "startKm": 93.5,
+      "endKm": 96.6,
+      "roadType": "town",
+      "start": [
+        29.5623,
+        75.024
+      ],
+      "end": [
+        29.5347,
+        75.0288
+      ]
+    }
+  ]
+}

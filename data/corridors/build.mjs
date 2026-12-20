@@ -17,7 +17,17 @@ const ROUTES = [
   { id: "delhi-karnal", name: "Delhi to Karnal (NH44)", from: [28.707, 77.17], to: [29.686, 76.99] },
   { id: "delhi-agra", name: "Delhi to Agra (Yamuna Expressway)", from: [28.707, 77.17], to: [27.1767, 78.0081] },
   { id: "ambala-ludhiana", name: "Ambala to Ludhiana (NH44)", from: [30.378, 76.776], to: [30.901, 75.857] },
+  { id: "delhi-hisar", name: "Delhi to Hisar (NH9)", from: [28.683, 77.03], to: [29.1492, 75.7217] },
+  { id: "delhi-dehradun", name: "Delhi to Dehradun (Delhi-Meerut Expressway, NH334)", from: [28.707, 77.17], to: [30.3165, 78.0322] },
+  { id: "agra-lucknow", name: "Agra to Lucknow (Expressway)", from: [27.1767, 78.0081], to: [26.8467, 80.9462] },
+  { id: "amritsar-jalandhar", name: "Amritsar to Jalandhar (GT Road, NH3)", from: [31.634, 74.8723], to: [31.326, 75.5762] },
+  { id: "chandigarh-shimla", name: "Chandigarh to Shimla (NH5)", from: [30.7333, 76.7794], to: [31.1048, 77.1734] },
+  { id: "pathankot-jammu", name: "Pathankot to Jammu (NH44)", from: [32.2643, 75.6421], to: [32.7266, 74.857] },
+  { id: "bathinda-sirsa", name: "Bathinda to Sirsa (Malwa plains)", from: [30.211, 74.9455], to: [29.5349, 75.0288] },
 ];
+
+// Rebuild only some: ONLY=delhi-hisar,agra-lucknow node data/corridors/build.mjs
+const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null;
 
 const TOWN_RADIUS_KM = { city: 3.0, town: 1.5 }; // from the place's centre
 const VILLAGE_RADIUS_KM = 0.5;
@@ -162,6 +172,7 @@ function namedPlaces(r, ps) {
 }
 
 for (const def of ROUTES) {
+  if (ONLY && !ONLY.includes(def.id)) continue;
   console.log("building", def.id);
   const r = await route(def.from, def.to);
   const ps = await places(r);

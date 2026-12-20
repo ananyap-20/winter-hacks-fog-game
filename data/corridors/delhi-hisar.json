@@ -1,0 +1,104 @@
+{
+  "id": "delhi-hisar",
+  "name": "Delhi to Hisar (NH9)",
+  "lengthKm": 152.2,
+  "source": "OpenStreetMap contributors (route from OSRM, road types from OSM place nodes)",
+  "places": [
+    {
+      "name": "Bahadurgarh",
+      "km": 10.3
+    },
+    {
+      "name": "Meham",
+      "km": 86.5
+    },
+    {
+      "name": "Hansi",
+      "km": 123.5
+    },
+    {
+      "name": "Hisar",
+      "km": 152
+    }
+  ],
+  "stretches": [
+    {
+      "startKm": 0,
+      "endKm": 7.3,
+      "roadType": "highway",
+      "start": [
+        28.6825,
+        77.03
+      ],
+      "end": [
+        28.6881,
+        76.9627
+      ]
+    },
+    {
+      "startKm": 7.3,
+      "endKm": 13.3,
+      "roadType": "town",
+      "start": [
+        28.6881,
+        76.9627
+      ],
+      "end": [
+        28.7046,
+        76.9056
+      ]
+    },
+    {
+      "startKm": 13.3,
+      "endKm": 136.8,
+      "roadType": "highway",
+      "start": [
+        28.7046,
+        76.9056
+      ],
+      "end": [
+        29.1025,
+        75.8677
+      ]
+    },
+    {
+      "startKm": 136.8,
+      "endKm": 137.8,
+      "roadType": "village",
+      "start": [
+        29.1025,
+        75.8677
+      ],
+      "end": [
+        29.1025,
+        75.8574
+      ]
+    },
+    {
+      "startKm": 137.8,
+      "endKm": 149.3,
+      "roadType": "highway",
+      "start": [
+        29.1025,
+        75.8574
+      ],
+      "end": [
+        29.1346,
+        75.7468
+      ]
+    },
+    {
+      "startKm": 149.3,
+      "endKm": 152.2,
+      "roadType": "town",
+      "start": [
+        29.1346,
+        75.7468
+      ],
+      "end": [
+        29.1492,
+        75.7217
+      ]
+    }
+  ]
+}

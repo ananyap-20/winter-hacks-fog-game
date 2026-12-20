@@ -1,7 +1,7 @@
 // Every word the planner shows, as plain data with {blanks}. Edit here, not in the code.
 // Tone: small, plain, honest about what is calculated and what is assumed. No claims about accidents.
 export const WORDS = {
-  kicker: "north india · winter fog · at night",
+  kicker: "fogbound · north india · winter fog · at night",
   title: "Plan the drive",
   paths: {
     plan: "1. Plan a real trip. Tonight's forecast, stretch by stretch.",

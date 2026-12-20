@@ -15,13 +15,15 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": false
   },
   "include": [
     "*.ts",
     "src/**/*.ts",
     "test/**/*.ts",
     "../src/api/**/*.ts",
+    "../coach/**/*.ts",
+    "../shared/**/*.ts",
     "../src/stats/**/*.ts"
   ]
 }

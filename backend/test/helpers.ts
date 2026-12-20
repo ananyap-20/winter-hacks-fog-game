@@ -26,16 +26,23 @@ export function makeEvent(
 
 export function validRun(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    v: 1,
     corridor: "delhi-karnal",
-    drive: "first",
-    guessStopM: 40,
+    vehicle: "car",
+    roadCondition: "dry",
+    guessM: 40,
     actualStopM: 62,
-    brakeSpeedKmh: 62,
-    visibilityM: 45,
-    beam: { lowS: 80, highS: 12, fogS: 30 },
+    measuredReactionTimeS: null,
+    speedSamples: [
+      { t: 0, kmh: 0 },
+      { t: 5, kmh: 40 },
+      { t: 10, kmh: 62 },
+      { t: 15, kmh: 60 },
+    ],
+    beamSeconds: { low: 80, high: 12 },
     phoneGlances: 2,
-    speedSamplesKmh: [0, 20, 40, 62, 60],
+    brakeEvent: { km: 56.3, speedKmh: 62, visibilityM: 45, stoppedInTime: false, marginM: -17.5 },
+    drive: "first",
+    fogLampSeconds: 30,
     ...overrides,
   };
 }

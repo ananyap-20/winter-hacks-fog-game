@@ -1,6 +1,8 @@
-// TEMPORARY. A copy of the plan types in src/drive/plan.ts, plus the API shapes.
-// Delete this file's plan types and import Ishaan's shared/types.ts as soon as it exists.
-// Field names follow the proposed contract in DUTIES.md, so the swap should be a rename of the import.
+// The API's own types. RunSummary now comes from Ishaan's shared/types.ts (see below).
+// STILL TEMPORARY: the Corridor and Plan types in this file are stand-ins. Swapping them for
+// shared/types.ts means replacing backend/corridors.ts and backend/plan.ts too (see docs/ananya-status.md),
+// because the shared shapes differ (a corridor has stretches and places, not points).
+import type { RunSummary as SharedRunSummary } from "../shared/types.ts";
 
 // ---- Copied from src/drive/plan.ts (stand-in) ----
 export type RoadType = "highway" | "town" | "village";
@@ -55,19 +57,13 @@ export interface PlanResponse extends Plan {
 
 export type DriveNumber = "first" | "second";
 
-// What the sim sends at the end of a drive. Nothing in it identifies a person:
-// no name, no id, no IP address.
-export interface RunSummary {
-  v: 1;
-  corridor: string;
+// What the sim sends at the end of a drive: the shared RunSummary (shared/types.ts), plus the two
+// fields this API adds. Nothing in it identifies a person: no name, no id, no IP address.
+//   drive            "first" or "second" drive of the same player, so the stats can compare them
+//   fogLampSeconds   seconds the fog lamps were on (the shared type only has low and high beam)
+export interface RunSummary extends SharedRunSummary {
   drive: DriveNumber;
-  guessStopM: number; // what the player guessed their stopping distance would be
-  actualStopM: number; // what it was
-  brakeSpeedKmh: number;
-  visibilityM: number;
-  beam: { lowS: number; highS: number; fogS: number }; // seconds each light was on
-  phoneGlances: number;
-  speedSamplesKmh: number[];
+  fogLampSeconds: number;
 }
 
 export interface RunStored {

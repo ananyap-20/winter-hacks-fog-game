@@ -47,3 +47,50 @@ button.quiet { border-color: #2a2d30; color: #8d9296; }
 .intake .row { align-items: end; }
 .intake .field { flex: 1 1 260px; margin: 0; }
 .message { border-left: 2px solid #4a4e52; padding-left: 12px; }
+.lastdrive { margin: 0 0 28px; padding-bottom: 8px; border-bottom: 1px solid #2a2d30; }
+.lastdrive h2 { margin-top: 0; border-top: 0; padding-top: 0; }
+
+/* ---- Restyle: the page sits in the game's fog, with the light of one pair of headlights behind it ---- */
+html { background: #0d0f11; }
+body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 242, 216, 0.10), transparent 70%),
+    radial-gradient(ellipse 120% 60% at 50% 110%, rgba(93, 98, 103, 0.18), transparent 70%),
+    #0d0f11;
+  background-attachment: fixed;
+}
+.planner { max-width: 720px; padding-top: 56px; }
+.masthead { padding: 8px 0 28px; margin-bottom: 8px; }
+.kicker { color: #6f767c; font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 14px; }
+.masthead h1 { font-size: 34px; letter-spacing: 0.02em; margin-bottom: 16px; color: #e4e7e9; text-shadow: 0 0 18px rgba(255, 242, 216, 0.18); }
+.masthead .intro { font-size: 15px; color: #a9afb3; max-width: 60ch; }
+.paths { list-style: none; padding: 0; margin: 18px 0 22px; color: #8d9296; font-size: 13px; }
+.paths li { padding-left: 14px; border-left: 2px solid #2a2d30; margin-bottom: 8px; }
+.button.primary, button[type="submit"] { border-color: #fff2d8; color: #fff2d8; padding: 11px 20px; letter-spacing: 0.05em; }
+.button.primary:hover, button[type="submit"]:hover { background: rgba(255, 242, 216, 0.08); }
+.panel { border: 1px solid #23272b; background: rgba(9, 10, 11, 0.72); padding: 22px 22px 18px; margin: 0 0 22px; }
+.panel h2 { margin-top: 4px; border-top: 0; padding-top: 0; }
+.step { color: #6f767c; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 14px; }
+.lastdrive { border: 1px solid #4a4e52; border-left: 3px solid #ffb070; background: rgba(9, 10, 11, 0.72); padding: 20px 22px 12px; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.form > .field:first-child, .form > .hint, .form > .error, .form > button { grid-column: 1 / -1; }
+.form > button { justify-self: start; }
+@media (max-width: 520px) { .form { grid-template-columns: 1fr; } .masthead h1 { font-size: 26px; } .panel { padding: 16px 14px; } }
+.lead { font-size: 17px; color: #e4e7e9; }
+
+/* The road strip */
+.route { margin: 18px 0 8px; }
+.strip { display: flex; height: 26px; border: 1px solid #2a2d30; background: #000; }
+.seg { display: block; height: 100%; background: #9db3c7; border-right: 1px solid #000; box-sizing: border-box; }
+.seg.bad { background: #ffb070; opacity: 1; }
+.seg:hover { outline: 1px solid #fff2d8; outline-offset: -1px; }
+.marks { position: relative; height: 22px; font-size: 11px; color: #8d9296; }
+.mark { position: absolute; top: 4px; white-space: nowrap; transform: translateX(0); }
+.mark::before { content: ""; position: absolute; left: 0; top: -6px; height: 5px; border-left: 1px solid #4a4e52; }
+.mark.end { right: 0; left: auto; }
+.mark.end::before { left: auto; right: 0; }
+.legend { margin-top: 6px; }
+.key { display: inline-block; width: 10px; height: 10px; vertical-align: -1px; }
+.key.ok { background: #9db3c7; }
+.key.bad { background: #ffb070; }
+.stats .lead { font-size: 22px; }

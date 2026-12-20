@@ -1,10 +1,13 @@
 import type { RunSummary, Stats } from "../types.ts";
 import { emptyCounters, type CounterDelta, type Counters } from "./storage.ts";
 
-// What one run adds to the running totals.
+// What one run adds to the running totals. The totals are about how good the guesses were, so a run
+// with no guess (the player skipped it) or no stop (they never had to brake) adds nothing. The run itself
+// is still stored. Callers can tell: `runs` is 0 in the delta.
 export function deltaForRun(run: RunSummary): CounterDelta {
   const delta = emptyCounters();
-  const err = Math.round(Math.abs(run.guessStopM - run.actualStopM) * 100) / 100;
+  if (run.guessM === null || run.actualStopM === null) return delta;
+  const err = Math.round(Math.abs(run.guessM - run.actualStopM) * 100) / 100;
   delta.runs = 1;
   if (run.drive === "first") {
     delta.firstRuns = 1;
@@ -13,7 +16,7 @@ export function deltaForRun(run: RunSummary): CounterDelta {
     delta.secondRuns = 1;
     delta.errSumSecondM = err;
   }
-  if (run.guessStopM < run.actualStopM) delta.tooShort = 1;
+  if (run.guessM < run.actualStopM) delta.tooShort = 1;
   return delta;
 }
 

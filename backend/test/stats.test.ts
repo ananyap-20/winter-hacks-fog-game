@@ -66,15 +66,30 @@ test("showRunResult fills the div with small grey monospace text in the game's l
 
 test("showRunResult: enough room to see", () => {
   const div = fakeDiv();
-  showRunResult(div, typedRun({ visibilityM: 200 }));
+  showRunResult(div, typedRun({ brakeEvent: { km: 56.3, speedKmh: 62, visibilityM: 200, stoppedInTime: true, marginM: 138 } }));
   assert.equal(div.textContent?.split("\n")[1], "you could see about 200 m.");
 });
 
 test("showRunResult works on a real-shaped element and replaces earlier text", () => {
   const div = fakeDiv();
   div.textContent = "old";
-  showRunResult(div, typedRun({ guessStopM: 62 }));
+  showRunResult(div, typedRun({ guessM: 62 }));
   assert.match(div.textContent ?? "", /^you guessed 62 m/);
+});
+
+test("showRunResult: no guess, or no stop, leaves nothing to show", () => {
+  const div = fakeDiv();
+  div.textContent = "old";
+  showRunResult(div, typedRun({ guessM: null }));
+  assert.equal(div.textContent, "");
+  showRunResult(div, typedRun({ actualStopM: null }));
+  assert.equal(div.textContent, "");
+});
+
+test("showRunResult: no brake event means only the guess line", () => {
+  const div = fakeDiv();
+  showRunResult(div, typedRun({ brakeEvent: null }));
+  assert.equal(div.textContent, "you guessed 40 m. it took 62 m. 22 m short.");
 });
 
 // ---- the counters behind GET /stats ----

@@ -27,22 +27,38 @@ result.lines;  // string[]
 result.reason; // why the template was used, if it was
 ```
 
-## Wiring Bedrock (for the Lambda)
+## Wiring Bedrock: the `POST /coach` route (for the backend)
 
-`backend/src/debrief.ts` is template text today. To use a model, in the Lambda:
+The planner page already calls `POST {VITE_API_URL}/coach` with the sim's run summary and shows the answer under
+"Your last drive". Without the route it falls back to the template on the player's device, labelled as such.
+`coach/api.ts` does everything except talk to AWS, so the Lambda is a few lines:
 
 ```ts
+// backend/src/handlers/coach.ts
 import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
-import { bedrockLlm, debrief } from "../../coach";
+import { coachResponse } from "../../../coach/api";
+import { bedrockLlm } from "../../../coach/bedrock";
+import { readJsonObject, respond, type LambdaEvent } from "../http.ts";
 
-const client = new BedrockRuntimeClient({ region: "ap-south-1" }); // check Bedrock is offered in the region
-const llm = bedrockLlm((input) => client.send(new ConverseCommand(input)), process.env.BEDROCK_MODEL_ID!);
-const result = await debrief({ run, plan: null }, llm);
+const client = new BedrockRuntimeClient({ region: process.env.BEDROCK_REGION });
+const llm = bedrockLlm((input) => client.send(new ConverseCommand(input)) as never, process.env.BEDROCK_MODEL_ID!);
+
+export async function handler(event: LambdaEvent) {
+  return respond(event, "POST", async () => coachResponse(readJsonObject(event), llm));
+}
 ```
 
-The model id is yours to choose; it is an environment variable, not a constant here. The Lambda needs
-`bedrock:InvokeModel` on that model. Throttle the endpoint: each debrief is up to five model calls.
-If Bedrock is unreachable, `debrief` returns the template, so the endpoint keeps working.
+In `template.yaml`: a function with that handler, a `POST /coach` route, **timeout 25 s** (a debrief is up to five
+model calls), env `BEDROCK_MODEL_ID` and `BEDROCK_REGION`, and a policy of `bedrock:InvokeModel` on that one model.
+Add `@aws-sdk/client-bedrock-runtime` to `backend/package.json`. In the Bedrock console, turn on access to the model.
+
+Choose the model in the Bedrock console's model catalog: a small, fast one is plenty, and use the id or inference
+profile the console shows for your region. It is an environment variable on purpose, not a constant here.
+`coachResponse` never returns provider errors: if Bedrock fails, is throttled, or the model's text doesn't check out,
+the answer is the template with `source: "template"`, so the endpoint keeps working.
+
+To check it is real: `curl -X POST $API/coach -d @run.json` should return `"source":"ai"`. If it says `template`,
+look in the Lambda's log for why.
 
 ## Adding to the eval
 
@@ -51,5 +67,5 @@ When the coach gets something wrong, add the drive to `CASES`, or the bad senten
 
 ## What is not tested
 
-No real model has been called. The tests use scripted models that stand in for one, so they show the checks
+No real model has been called, and no deployed route calls one yet. The tests use scripted models that stand in for one, so they show the checks
 work, not that any particular model writes well. Try one and look at what the validator rejects.

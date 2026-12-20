@@ -4,3 +4,4 @@ samconfig.toml
 *.local
 .env
 .env.*
+build-coach/

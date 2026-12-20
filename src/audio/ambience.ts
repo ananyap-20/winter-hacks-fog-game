@@ -13,6 +13,9 @@ export class Ambience {
   private nextGust = 0;
   private nextHorn = 0;
   private nextDrone = 0;
+  private nextDog = 0;
+  private nextOwl = 0;
+  private nextTrain = 0;
 
   constructor(private into: BaseAudioContext | null = null) {}
 
@@ -23,6 +26,9 @@ export class Ambience {
       const A = CONFIG.ambience;
       this.nextHorn = between(A.hornEvery);
       this.nextDrone = between(A.droneEvery);
+      this.nextDog = between(A.dogEvery);
+      this.nextOwl = between(A.owlEvery);
+      this.nextTrain = between(A.trainEvery);
     }
     const c = this.c!;
     const A = CONFIG.ambience;
@@ -49,6 +55,91 @@ export class Ambience {
     if (this.nextDrone <= 0) {
       this.drone(now);
       this.nextDrone = between(A.droneEvery);
+    }
+    this.nextDog -= dt;
+    if (this.nextDog <= 0) {
+      this.dog(now);
+      this.nextDog = between(A.dogEvery);
+    }
+    this.nextOwl -= dt;
+    if (this.nextOwl <= 0) {
+      this.owl(now);
+      this.nextOwl = between(A.owlEvery);
+    }
+    this.nextTrain -= dt;
+    if (this.nextTrain <= 0) {
+      this.train(now);
+      this.nextTrain = between(A.trainEvery);
+    }
+  }
+
+  // A short sound from a random side, a long way off: everything goes through this
+  private far(hz: number) {
+    const c = this.c!;
+    const pan = c.createStereoPanner();
+    pan.pan.value = Math.random() * 1.8 - 0.9;
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = hz;
+    const g = c.createGain();
+    g.gain.value = 0;
+    g.connect(lp).connect(pan).connect(this.master);
+    return g;
+  }
+
+  // A village dog, far off: a few barks, each a quick falling growl
+  private dog(now: number) {
+    const c = this.c!;
+    const g = this.far(900);
+    const pitch = 0.8 + Math.random() * 0.5;
+    const barks = 2 + Math.floor(Math.random() * 4);
+    let t = now;
+    for (let b = 0; b < barks; b++) {
+      const o = c.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(520 * pitch, t);
+      o.frequency.exponentialRampToValueAtTime(260 * pitch, t + 0.14);
+      o.connect(g);
+      o.start(t);
+      o.stop(t + 0.2);
+      g.gain.setTargetAtTime(CONFIG.ambience.dog, t, 0.01);
+      g.gain.setTargetAtTime(0, t + 0.09, 0.03);
+      t += 0.3 + Math.random() * 0.25;
+    }
+  }
+
+  // An owl in the trees by the road: two low hoots
+  private owl(now: number) {
+    const c = this.c!;
+    const g = this.far(600);
+    const hz = 330 + Math.random() * 60;
+    for (const [start, len] of [[0, 0.45], [0.7, 0.8]]) {
+      const o = c.createOscillator();
+      o.type = "sine";
+      o.frequency.setValueAtTime(hz, now + start);
+      o.frequency.linearRampToValueAtTime(hz * 0.92, now + start + len);
+      o.connect(g);
+      o.start(now + start);
+      o.stop(now + start + len + 0.2);
+      g.gain.setTargetAtTime(CONFIG.ambience.owl, now + start, 0.08);
+      g.gain.setTargetAtTime(0, now + start + len, 0.1);
+    }
+  }
+
+  // A train across the fields: a two-tone horn, long and dull
+  private train(now: number) {
+    const c = this.c!;
+    const g = this.far(420);
+    const len = 2.2 + Math.random() * 1.2;
+    g.gain.setTargetAtTime(CONFIG.ambience.train, now, 0.25);
+    g.gain.setTargetAtTime(0, now + len, 0.5);
+    for (const hz of [349, 440]) {
+      const o = c.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = hz;
+      o.connect(g);
+      o.start(now);
+      o.stop(now + len + 2.5);
     }
   }
 
@@ -149,6 +240,22 @@ export class Ambience {
     };
     this.wind = noise(true, "lowpass", 300, 0.6);
     this.hiss = noise(false, "bandpass", 2200, 0.5);
+
+    // Crickets: a high tone chopped fast by a second oscillator, so it chirrs
+    const chirp = c.createOscillator();
+    chirp.type = "sine";
+    chirp.frequency.value = 4300;
+    const chop = c.createGain();
+    chop.gain.value = 0;
+    const lfo = c.createOscillator();
+    lfo.type = "square";
+    lfo.frequency.value = 17;
+    const depth = c.createGain();
+    depth.gain.value = CONFIG.ambience.crickets;
+    lfo.connect(depth).connect(chop.gain);
+    chirp.connect(chop).connect(this.master);
+    chirp.start();
+    lfo.start();
     return true;
   }
 

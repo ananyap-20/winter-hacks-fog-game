@@ -316,6 +316,8 @@ export const CONFIG = {
       damping: 1.6, // how quickly the swinging dies down
       sway: 0.03, // radians of gentle side-to-side sway from the road, at speed
     },
+    // The warm roof light, switched with [I]. Lights the cabin only, not the road.
+    domeLight: { color: 0xffb35a, intensity: 3.5, distance: 3.5, from: [0, 1.38, -0.15] as [number, number, number] },
     // Faint glow from the instrument cluster onto the dashboard and wheel.
     clusterGlow: { color: 0x4fffcf, intensity: 0.12, distance: 0.8 },
     // How much the inside of the car glows on its own, so it's never pitch black. 0 to 1.
@@ -656,6 +658,12 @@ export const CONFIG = {
     opacity: 0.5,
   },
 
+  // The quiet synth music on the start menus (src/audio/menuMusic.ts)
+  music: {
+    volume: 0.5, // 0 to 1. It's meant to be barely there
+    bpm: 84,
+  },
+
   // The night outside (src/audio/ambience.ts)
   ambience: {
     volume: 0.5,
@@ -665,6 +673,13 @@ export const CONFIG = {
     hornEvery: [18, 40], // seconds between them
     drone: 0.12, // a lorry on another road, swelling and fading
     droneEvery: [22, 45],
+    crickets: 0.012, // a thin, steady chirring from the fields
+    dog: 0.06, // a village dog barking far off, a few barks at a time
+    dogEvery: [25, 60],
+    owl: 0.05, // two soft hoots
+    owlEvery: [35, 80],
+    train: 0.05, // a train horn a long way off, across the fields
+    trainEvery: [70, 140],
   },
 
   // The traffic you hear going by (src/audio/passing.ts): tyre roar and engine drone, by kind

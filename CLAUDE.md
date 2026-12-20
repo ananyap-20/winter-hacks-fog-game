@@ -42,6 +42,7 @@ Controls: `W` speed up, `S` brake, `L` low/high beam, `F` fog lamps, `H` hazard 
 ## What exists right now
 
 - **Built:**
+  - The planner is the front page (`index.html`, Ishaan's `src/plan/`), with a "go to the simulation" button. The sim is `sim.html` (`src/main.ts`). The planner hands the sim its plan and stopping-distance guess through `sessionStorage` (`fog.plan.v1`), and the sim hands back the finished run (`fog.lastRun.v1`, written in `src/drive/runLog.ts`) for the planner's "Your last drive". On a phone (touch only) the sim shows "This one needs a laptop." with a link back to the planner.
   - Start menu and pause screen (`src/ui/`, words in `src/story/menu.ts`).
   - The scene system (`src/scenes/`), with one fog driving scene so far.
   - A road that bends and climbs (done in the shader, `src/drive/bend.ts`: the game logic still treats it as straight), a roadside that changes in stretches (tree tunnels, dry grass, open fields with crop rows, a mix; `src/drive/roadside.ts`, tuning in `CONFIG.roadside`), crooked wooden poles with sagging wires down the right side (`src/drive/wires.ts`), white posts and milestones, and one stretch of potholes (`src/drive/damage.ts`), put just ahead of the braking truck so you see it crawl through first. Each wheel jolts on its own; trucks and oncoming cars slow down and bounce through it.
@@ -118,7 +119,7 @@ Colours already in the game. Start from these:
 
 ```
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173 (planner), /sim.html (the sim)
 npm run build      # typecheck + build. Must pass before you push
 ```
 

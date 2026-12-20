@@ -1,7 +1,30 @@
 // Every word the planner shows, as plain data with {blanks}. Edit here, not in the code.
 // Tone: small, plain, honest about what is calculated and what is assumed. No claims about accidents.
 export const WORDS = {
+  kicker: "north india · winter fog · at night",
   title: "Plan the drive",
+  paths: {
+    plan: "1. Plan a real trip. Tonight's forecast, stretch by stretch.",
+    drive: "2. Then drive it in the simulation, and see what the fog does to your stopping distance.",
+  },
+  steps: { trip: "the trip", result: "the road tonight" },
+  route: {
+    heading: "The road, stretch by stretch",
+    legendOk: "you can stop inside what you can see",
+    legendBad: "you can't, at the limit",
+    legendNone: "no forecast",
+    title: "km {a} to {b}: see {vis} m, safe {safe} km/h, limit {limit} km/h",
+  },
+  stats: {
+    heading: "Everyone who has driven it",
+    runs: "{runs} drives finished so far.",
+    one: "One drive finished so far.",
+    tooShort: "{pct}% of them guessed a stopping distance shorter than they needed.",
+    error: "On average a guess was {err} m off.",
+    byDrive: "First drives: {first}. Second drives: {second}.",
+    none: "Nobody has finished a drive yet. You could be the first.",
+    via: "Counted by our AWS backend (Lambda and DynamoDB). Only the numbers are kept, nothing about you.",
+  },
   intro: "Pick a road and a vehicle. We turn the visibility forecast into one question for each stretch: at the speed limit, could you stop within the distance you can see?",
   labels: {
     corridor: "road",
@@ -83,6 +106,13 @@ export const WORDS = {
     notClaims: "This does not predict the weather, teach driving skill or reduce accidents. It makes one calculation visible.",
   },
 
+  lastDrive: {
+    heading: "Your last drive",
+    reading: "reading your drive...",
+    ai: "Written by an AI model. Every number in it was checked against the stopping-distance calculation before it was shown.",
+    template: "Written from the calculation by a fixed template. No AI model was used.",
+    local: "The coach service could not be reached, so this was written on your device from the calculation. No AI model was used.",
+  },
   intake: {
     label: "or describe the trip in a sentence",
     placeholder: "Delhi to Karnal at 11pm in my car, it's drizzling",

@@ -2,7 +2,8 @@ import "./menu.css";
 import { MENU } from "../story/menu";
 import { getTonight, type Tonight } from "../plan/tonight";
 import { forecastLines } from "../plan/briefing";
-import { loadSession, type PlanSession } from "../plan/session";
+import { loadSession, saveSession, type PlanSession } from "../plan/session";
+import { MenuMusic } from "../audio/menuMusic";
 import { setGuess } from "../drive/runLog";
 
 // The start of the game, and the pause screen you get when you press Esc.
@@ -20,6 +21,8 @@ export class Menu {
   private started = false; // the drive has begun at least once: Esc now shows the pause screen
   private timers: number[] = [];
   private tonight: Tonight | null = null; // tonight's forecast, once it has arrived. null until then
+  private music = new MenuMusic(); // quiet synth, from the first click until the drive starts
+  private road = loadSession()?.corridor ?? MENU.roads[0].id; // the road picked on the title screen
 
   constructor(private canvas: HTMLCanvasElement) {
     this.fade.style.cssText =
@@ -28,7 +31,16 @@ export class Menu {
 
     // Start fetching tonight's forecast now, so it is usually back by the briefing. Never waited for.
     setGuess(loadSession()?.guessM ?? null); // the planner's guess, for the run summary
-    getTonight().then((t) => (this.tonight = t), () => {});
+    if (!MENU.roads.some((r) => r.id === this.road)) this.road = MENU.roads[0].id;
+    this.fetchTonight();
+    // Browsers keep sound off until the first click or key press, so the music starts then
+    const startMusic = () => {
+      if (!this.needsLaptop && !this.started) this.music.start();
+      window.removeEventListener("pointerdown", startMusic);
+      window.removeEventListener("keydown", startMusic);
+    };
+    window.addEventListener("pointerdown", startMusic);
+    window.addEventListener("keydown", startMusic);
 
     document.addEventListener("pointerlockchange", () => {
       this.playing = document.pointerLockElement === this.canvas;
@@ -39,8 +51,15 @@ export class Menu {
     this.render();
   }
 
+  private fetchTonight() {
+    this.tonight = null;
+    const road = this.road;
+    getTonight(undefined, road).then((t) => { if (road === this.road) this.tonight = t; }, () => {});
+  }
+
   private beginDrive() {
     this.started = true;
+    this.music.stop(2);
     this.step = "game";
     // Fade up from black into the car
     this.fade.style.transition = "none";
@@ -103,8 +122,34 @@ export class Menu {
     // The planner is its own page: it saves the trip and the guess, and links back here
     const planner = this.make("a", "link", plan ? MENU.changePlan : MENU.plan) as HTMLAnchorElement;
     planner.href = "./";
+    parts.splice(plan ? 4 : 3, 0, this.roadPicker());
     parts.push(button, planner, this.controls(), this.make("div", "footer", MENU.footer));
     this.root.replaceChildren(...parts);
+  }
+
+  // The roads to choose from. The pick is kept for the briefing, and for the planner's session if there is one.
+  private roadPicker() {
+    const box = this.make("div", "roads");
+    box.append(this.make("div", "roads-label", MENU.roadsLabel));
+    const row = this.make("div", "road-row");
+    for (const r of MENU.roads) {
+      const b = this.make("button", r.id === this.road ? "road selected" : "road");
+      b.append(this.make("span", "road-name", r.name), this.make("span", "road-note", r.note));
+      b.setAttribute("aria-pressed", String(r.id === this.road));
+      b.addEventListener("click", () => this.pickRoad(r.id));
+      row.append(b);
+    }
+    box.append(row);
+    return box;
+  }
+
+  private pickRoad(id: string) {
+    if (id === this.road) return;
+    this.road = id;
+    const session = loadSession();
+    if (session) saveSession({ ...session, corridor: id });
+    this.fetchTonight();
+    this.render();
   }
 
   // What the player planned on the planner page, and their guess, which the run is compared with
@@ -168,7 +213,9 @@ export class Menu {
     const box = this.make("div", "briefing");
     this.root.replaceChildren(box);
     MENU.briefing.forEach((line, i) => {
-      const p = this.make("p", line === "{forecast}" ? "line forecast" : "line", line === "{forecast}" ? "" : line);
+      const road = MENU.roads.find((x) => x.id === this.road) ?? MENU.roads[0];
+      const text = line === "{route}" ? `${road.name}, on ${road.road}.` : line;
+      const p = this.make("p", line === "{forecast}" ? "line forecast" : "line", line === "{forecast}" ? "" : text);
       box.append(p);
       this.later(MENU.briefingFirst + i * MENU.briefingEach, () => {
         if (line === "{forecast}") this.showForecast(p); // uses whatever has arrived by now, else the fallback

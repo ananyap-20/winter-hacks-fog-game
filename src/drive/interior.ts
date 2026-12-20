@@ -16,6 +16,8 @@ export interface Interior {
   update(dt: number, accel: number, speed: number): void;
   // Lights the hazard button's red triangle on the centre stack, or dims it.
   setHazards(on: boolean): void;
+  // Lights the roof light's lens, or dims it.
+  setDome(on: boolean): void;
 }
 
 export function buildInterior(): Interior {
@@ -617,5 +619,5 @@ export function buildInterior(): Interior {
   }
 
   const details = buildDetails(g, { dx, wsTilt, wsBottom, lift });
-  return { group: g, clusterMount, update: details.update, setHazards: details.setHazards };
+  return { group: g, clusterMount, update: details.update, setHazards: details.setHazards, setDome: details.setDome };
 }

@@ -48,13 +48,13 @@ export function summariseTonight(plan: PlanResponse, corridor: Corridor | undefi
   return { live, worst, points, fetchedAtISO: live ? plan.forecastFetchedAtISO : null };
 }
 
-export async function getTonight(client: ApiClient = api): Promise<Tonight> {
+export async function getTonight(client: ApiClient = api, corridorId: string = CORRIDOR_ID): Promise<Tonight> {
   try {
     const [plan, corridors] = await Promise.all([
-      client.postPlan({ corridor: CORRIDOR_ID }),
+      client.postPlan({ corridor: corridorId }),
       client.getCorridors(),
     ]);
-    const corridor = corridors.data.corridors.find((c) => c.id === CORRIDOR_ID);
+    const corridor = corridors.data.corridors.find((c) => c.id === corridorId);
     return summariseTonight(plan.data, corridor, plan.offline);
   } catch {
     return { ...NOTHING };

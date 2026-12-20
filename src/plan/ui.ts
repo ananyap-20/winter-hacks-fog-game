@@ -9,6 +9,9 @@ import { stoppingBreakdown } from "../../shared/stopping";
 import type { Corridor, PlanInput, RoadCondition, VehicleClass } from "../../shared/types";
 import { loadForecast, type ForecastResult } from "./forecast";
 import { buildLedger, countByProvenance } from "./ledger";
+import { api } from "../api";
+import type { Stats } from "../../backend/types";
+import { getCoachLines, loadLastRun, type CoachLines } from "./lastrun";
 import { GUESS_SPEED_KMH, parseGuess, parseReaction, saveSession } from "./session";
 import { clockWithDay } from "./time";
 import { buildTripCard } from "./tripcard";
@@ -32,6 +35,9 @@ interface State {
   guessDone: boolean; // locked in or skipped
   preferredISO: string | null; // a departure the player typed in a sentence
   intakeNote: string; // what the sentence was understood as
+  hasLastRun: boolean; // the player has just finished a drive
+  coach: CoachLines | null; // its debrief, once it has arrived
+  stats: Stats | null | undefined; // undefined: not loaded or offline; null: nobody has played yet
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -61,6 +67,9 @@ export function mountPlanner(root: HTMLElement): void {
     guessDone: false,
     preferredISO: null,
     intakeNote: "",
+    hasLastRun: false,
+    coach: null,
+    stats: undefined,
   };
 
   const reaction = () => parseReaction(state.reactionText) ?? 2.5;
@@ -75,10 +84,19 @@ export function mountPlanner(root: HTMLElement): void {
   function render() {
     root.replaceChildren();
     const page = el("main", "planner");
-    page.append(el("h1", "", WORDS.title), el("p", "intro", WORDS.intro));
+    const head = el("header", "masthead");
+    head.append(el("p", "kicker", WORDS.kicker), el("h1", "", WORDS.title), el("p", "intro", WORDS.intro));
+    const paths = el("ol", "paths");
+    paths.append(el("li", "", WORDS.paths.plan), el("li", "", WORDS.paths.drive));
     // Always there: the simulation, for anyone who wants to go straight to the drive
-    page.append(el("a", "button", WORDS.simulation, { href: GAME_URL }), renderIntake(), renderForm());
+    head.append(paths, el("a", "button primary", WORDS.simulation, { href: GAME_URL }));
+    page.append(head);
+    if (state.hasLastRun) page.append(renderLastDrive());
+    const trip = el("section", "panel");
+    trip.append(el("p", "step", WORDS.steps.trip), renderIntake(), renderForm());
+    page.append(trip);
     if (state.forecast && state.search) page.append(renderResult());
+    if (state.stats !== undefined) page.append(renderStats());
     root.append(page);
   }
 
@@ -95,6 +113,21 @@ export function mountPlanner(root: HTMLElement): void {
     sel.addEventListener("change", () => onChange(sel.value));
     wrap.append(sel);
     return wrap;
+  }
+
+  // ---- The coach's debrief of the drive just finished ----
+
+  function renderLastDrive() {
+    const L = WORDS.lastDrive;
+    const box = el("section", "lastdrive", "", { "aria-live": "polite" });
+    box.append(el("h2", "", L.heading));
+    if (!state.coach) {
+      box.append(el("p", "hint", L.reading));
+      return box;
+    }
+    for (const line of state.coach.lines) box.append(el("p", "", line));
+    box.append(el("p", "hint", L[state.coach.source]));
+    return box;
   }
 
   // ---- Describe the trip in a sentence ----
@@ -239,10 +272,11 @@ export function mountPlanner(root: HTMLElement): void {
       stoppingAtLimitM: (s) => Math.round(stoppingBreakdown(s.limitKmh, opts).totalM),
     });
 
-    const section = el("section", "result", "", { id: "result", "aria-live": "polite" });
-    section.append(el("h2", "", WORDS.card.heading));
+    const section = el("section", "result panel", "", { id: "result", "aria-live": "polite" });
+    section.append(el("p", "step", WORDS.steps.result), el("h2", "", WORDS.card.heading));
     section.append(el("p", `lead ${card.windowKind}`, card.window));
     section.append(el("p", "", card.speed), el("p", "", card.arrival));
+    section.append(renderRoute(plan));
 
     section.append(el("h3", "", fill(WORDS.card.problemsHeading + " ({time})", { time: clockWithDay(plan.departureISO, nowISO) })));
     if (card.problems.length === 0) section.append(el("p", "", WORDS.card.noProblems));
@@ -294,6 +328,63 @@ export function mountPlanner(root: HTMLElement): void {
       list.append(li);
     });
     box.append(list);
+    return box;
+  }
+
+  // ---- The road as a strip: one block per stretch, as wide as it is long ----
+
+  function renderRoute(plan: ReturnType<typeof buildPlan>) {
+    const R = WORDS.route;
+    const box = el("div", "route");
+    box.append(el("h3", "", R.heading));
+    const total = Math.max(1, state.corridor.lengthKm);
+    const strip = el("div", "strip", "", { role: "img", "aria-label": R.heading });
+    for (const s of plan.segments) {
+      const bad = s.gapM > 0;
+      const block = el("span", bad ? "seg bad" : "seg", "", {
+        title: fill(R.title, { a: Math.round(s.km), b: Math.round(s.endKm), vis: Math.round(s.visibilityM), safe: Math.round(s.safeSpeedKmh), limit: s.limitKmh }),
+      });
+      block.style.width = `${((s.endKm - s.km) / total) * 100}%`;
+      // Clearer air is lighter: 50 m of visibility is near black, 1 km or more is the lightest grey
+      const t = Math.min(1, Math.max(0, Math.log10(Math.max(s.visibilityM, 30) / 30) / Math.log10(1000 / 30)));
+      if (!bad) block.style.opacity = String(0.35 + 0.65 * t);
+      strip.append(block);
+    }
+    box.append(strip);
+    const marks = el("div", "marks");
+    const places = [{ name: state.corridor.name.split(" to ")[0], km: 0 }, ...(state.corridor.places ?? []).filter((p) => p.km > total * 0.08 && p.km < total * 0.8)];
+    let lastPct = -100;
+    for (const p of places) {
+      const pct = (p.km / total) * 100;
+      if (pct - lastPct < 16) continue; // keep the names from overlapping
+      lastPct = pct;
+      const m = el("span", "mark", p.name);
+      m.style.left = `${pct}%`;
+      marks.append(m);
+    }
+    const end = el("span", "mark end", `${Math.round(total)} km`);
+    marks.append(end);
+    box.append(marks);
+    const legend = el("p", "hint legend");
+    legend.append(el("span", "key ok"), document.createTextNode(" " + R.legendOk + "   "), el("span", "key bad"), document.createTextNode(" " + R.legendBad));
+    box.append(legend);
+    return box;
+  }
+
+  // ---- What everyone else did (the end-of-game counter, from the backend's /stats) ----
+
+  function renderStats() {
+    const S = WORDS.stats;
+    const box = el("section", "stats panel");
+    box.append(el("h2", "", S.heading));
+    const s = state.stats;
+    if (!s) box.append(el("p", "", S.none));
+    else {
+      box.append(el("p", "lead", s.runs === 1 ? S.one : fill(S.runs, { runs: s.runs })));
+      if (s.shareTooShort !== null) box.append(el("p", "", fill(S.tooShort, { pct: Math.round(s.shareTooShort * 100) })));
+      if (s.avgGuessErrorM !== null) box.append(el("p", "", fill(S.error, { err: Math.round(s.avgGuessErrorM) })));
+    }
+    box.append(el("p", "hint", S.via));
     return box;
   }
 
@@ -419,5 +510,23 @@ export function mountPlanner(root: HTMLElement): void {
     return box;
   }
 
+  // The counter. Offline or failing, the section just stays hidden.
+  void api.getStats().then(
+    (res) => {
+      if (res.offline) return;
+      state.stats = res.data.stats;
+      render();
+    },
+    () => {},
+  );
+
+  const lastRun = loadLastRun();
+  if (lastRun) {
+    state.hasLastRun = true;
+    void getCoachLines(lastRun).then((c) => {
+      state.coach = c;
+      render();
+    });
+  }
   render();
 }

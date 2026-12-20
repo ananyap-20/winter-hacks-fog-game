@@ -62,13 +62,13 @@ These are temporary and marked as such at the top of each file. They get deleted
 
 | Stand-in | Replace with | Notes |
 |---|---|---|
-| `backend/types.ts` | `shared/types.ts` | The plan types are a copy of `src/drive/plan.ts`. The API types (`RunSummary`, `PlanResponse`, `Stats`...) are mine. `src/api/` and `src/stats/` import from it, so swapping is one import path |
+| `backend/types.ts` | `shared/types.ts` | `RunSummary` is now Ishaan's shared one (plus `drive` and `fogLampSeconds`). Still stand-ins: the `Corridor` and `Plan` types, which differ from the shared ones (a shared corridor has stretches and places, not points), so they go with `backend/corridors.ts` and `backend/plan.ts` below. The API-only types (`PlanResponse`, `Stats`...) stay here because `shared/types.ts` has none |
 | `backend/plan.ts` | `shared/stopping.ts`, `shared/plan.ts` | Same maths as `src/drive/mockPlan.ts`: 1.5 s reaction, 7 m/s² braking, `gapM` measured at 80 km/h. A test checks it reproduces the mock plan's numbers. Extra on my side: safe speed is rounded down and capped at 120 km/h, and the ETAs assume the driver goes at the safe speed (between 20 and 80 km/h) |
 | `backend/corridors.ts` | `data/corridors/` | One route, Delhi to Karnal, 6 towns with **approximate** NH44 coordinates. Only good for asking Open-Meteo about the weather near each town. Not for navigation |
 | Illustrative visibilities | the real forecast | Only used when there is no forecast at all. Same shape as the mock plan: thin near Panipat, then lifting. Always labelled `illustrative` or `snapshot` |
 | `/debrief` templates | Ishaan's `coach/` | The response has a `source` field (`template`) so the game can tell them apart later |
 
-If `shared/types.ts` exists when you read this, `backend/types.ts` should already be gone. It wasn't there when this was built.
+`backend/types.ts` stays until the corridor and plan swap is done.
 
 ## Data shapes
 
@@ -91,24 +91,26 @@ All JSON. Times are ISO 8601. Plans use Indian time (`+05:30`).
 
 `source` is `open-meteo` (fetched in the last 3 hours), `open-meteo-stale` (the fetch failed, older copy), `illustrative` (no forecast at all, made-up numbers) or `snapshot` (set by the browser client when the API can't be reached). Anything not `open-meteo` should be shown to the player as "not a real forecast". The forecast only reaches a couple of days ahead. A departure past that gets `illustrative`.
 
-**`POST /run`** takes a `RunSummary` and returns `201 { "ok": true }`:
+**`POST /run`** takes a `RunSummary` and returns `201 { "ok": true }`. The shape is Ishaan's `RunSummary` from `shared/types.ts`, plus `drive` and `fogLampSeconds`:
 
 ```json
 {
-  "v": 1,
   "corridor": "delhi-karnal",
-  "drive": "first",
-  "guessStopM": 40,
+  "vehicle": "car",
+  "roadCondition": "dry",
+  "guessM": 40,
   "actualStopM": 62,
-  "brakeSpeedKmh": 62,
-  "visibilityM": 45,
-  "beam": { "lowS": 80, "highS": 12, "fogS": 30 },
+  "measuredReactionTimeS": null,
+  "speedSamples": [{ "t": 0, "kmh": 0 }, { "t": 5, "kmh": 40 }, { "t": 10, "kmh": 62 }],
+  "beamSeconds": { "low": 80, "high": 12 },
   "phoneGlances": 2,
-  "speedSamplesKmh": [0, 20, 40, 62, 60]
+  "brakeEvent": { "km": 56.3, "speedKmh": 62, "visibilityM": 45, "stoppedInTime": false, "marginM": -17.5 },
+  "drive": "first",
+  "fogLampSeconds": 30
 }
 ```
 
-No names, ids or IP addresses. The server adds a random id and a 30-day expiry to the stored copy. `v` is always `1`. `drive` is `"first"` or `"second"`. `beam` is seconds each light was on.
+No names, ids or IP addresses, and any field not listed here is refused with a 400. The server adds a random id and a 30-day expiry to the stored copy. `drive` is `"first"` or `"second"`. `guessM`, `actualStopM`, `measuredReactionTimeS` and `brakeEvent` can be `null`. A run with no guess or no stop is stored but not counted in `/stats`, because the stats are about how good the guesses were. The old shape (`v`, `guessStopM`, `beam`, `speedSamplesKmh` and so on) is no longer accepted.
 
 **`POST /debrief`** takes the same `RunSummary` and returns `{ "source": "template", "lines": ["You guessed 40 m. It took 62 m. That was 22 m short.", "..."] }`.
 

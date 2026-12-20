@@ -14,15 +14,21 @@ export interface RunResultTarget {
 }
 
 // Fills the div with what the player guessed and what happened. Plain text, two lines.
+// With no guess, or no stop, there is nothing to compare, so the div is left empty.
 export function showRunResult(div: RunResultTarget, run: RunSummary): void {
-  const guess = compareGuess(run);
-  const sight = Math.round(run.visibilityM);
-  const lines = [guess.text];
-  lines.push(
-    guess.actualM > sight
-      ? `you could see about ${sight} m. that is less than it took to stop.`
-      : `you could see about ${sight} m.`,
-  );
+  const lines: string[] = [];
+  if (run.guessM !== null && run.actualStopM !== null) {
+    const guess = compareGuess({ guessStopM: run.guessM, actualStopM: run.actualStopM });
+    lines.push(guess.text);
+    if (run.brakeEvent) {
+      const sight = Math.round(run.brakeEvent.visibilityM);
+      lines.push(
+        guess.actualM > sight
+          ? `you could see about ${sight} m. that is less than it took to stop.`
+          : `you could see about ${sight} m.`,
+      );
+    }
+  }
   div.style.cssText = RUN_RESULT_STYLE;
   div.textContent = lines.join("\n");
 }

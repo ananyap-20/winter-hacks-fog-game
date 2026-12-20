@@ -9,7 +9,7 @@
   text-align: center;
   background: rgba(0, 0, 0, 0.68);
   color: #cfd3d6;
-  font: 15px/1.6 monospace;
+  font: 15px/1.8 monospace;
   text-shadow: 0 0 4px #000;
 }
 
@@ -17,7 +17,7 @@
   font-size: 12px;
   letter-spacing: 0.3em;
   color: #7d8286;
-  margin-bottom: 20px;
+  margin-bottom: 30px;
 }
 
 #start .headline {
@@ -30,13 +30,13 @@
 
 #start .description {
   max-width: 52ch;
-  margin: 20px 0 0;
+  margin: 30px 0 0;
   color: #9ba0a4;
 }
 
 #start button {
-  margin-top: 34px;
-  padding: 12px 28px;
+  margin-top: 44px;
+  padding: 14px 34px;
   background: transparent;
   color: #cfd3d6;
   border: 1px solid #cfd3d6;
@@ -57,8 +57,8 @@
 #start .controls {
   display: grid;
   grid-template-columns: auto auto;
-  gap: 4px 14px;
-  margin-top: 36px;
+  gap: 8px 18px;
+  margin-top: 52px;
   font-size: 13px;
 }
 
@@ -73,7 +73,7 @@
 }
 
 #start .footer {
-  margin-top: 28px;
+  margin-top: 44px;
   font-size: 12px;
   color: #6a6f73;
 }
@@ -89,7 +89,7 @@ body.in-menu #hint {
 }
 
 #start .briefing .line {
-  margin: 0 0 14px;
+  margin: 0 0 22px;
   opacity: 0;
   transition: opacity 1.2s;
 }
@@ -123,14 +123,14 @@ body.in-menu #hint {
 }
 
 #start .about p {
-  margin: 0 0 14px;
+  margin: 0 0 20px;
   color: #9ba0a4;
 }
 
 #start .about .facts {
-  margin-top: 26px;
+  margin-top: 36px;
   display: grid;
-  gap: 10px;
+  gap: 16px;
 }
 
 #start .about .fact {
@@ -165,7 +165,7 @@ body.in-menu #hint {
 
 /* The planner link and the player's plan, on the title screen */
 #start .link {
-  margin-top: 16px;
+  margin-top: 24px;
   font-size: 13px;
   letter-spacing: 0.1em;
   color: #9ba0a4;
@@ -178,7 +178,66 @@ body.in-menu #hint {
 }
 
 #start .plan {
-  margin-top: 18px;
+  margin-top: 28px;
   font-size: 13px;
   color: #9ba0a4;
+}
+
+/* The road picker on the title screen */
+#start .roads {
+  margin-top: 44px;
+}
+
+#start .roads-label {
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: #7d8286;
+  margin-bottom: 16px;
+}
+
+#start .road-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+#start button.road {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 210px;
+  margin: 0;
+  padding: 16px 16px;
+  border-color: #3a3e42;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: #9ba0a4;
+}
+
+#start button.road .road-name {
+  font-size: 14px;
+  color: #cfd3d6;
+}
+
+#start button.road .road-note {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #7d8286;
+}
+
+#start button.road.selected {
+  border-color: #ffb070;
+}
+
+#start button.road:hover,
+#start button.road:focus-visible {
+  background: #1a1c1e;
+  color: #cfd3d6;
+  border-color: #cfd3d6;
+}
+
+#start button.road.selected:hover,
+#start button.road.selected:focus-visible {
+  border-color: #ffb070;
 }

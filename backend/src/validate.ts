@@ -10,6 +10,10 @@ export const LIMITS = {
   phoneGlances: { min: 0, max: 100 },
   speedSamples: 600,
   beamS: { min: 0, max: 86400 }, // a day of seconds. Nobody drives that long, it's just a sanity cap
+  reactionS: { min: 0, max: 10 },
+  sampleT: { min: 0, max: 86400 },
+  eventKm: { min: 0, max: 5000 },
+  marginM: { min: -5000, max: 5000 },
 } as const;
 
 type Obj = Record<string, unknown>;
@@ -58,56 +62,106 @@ export function knownCorridor(v: unknown): string {
 }
 
 const RUN_KEYS = [
-  "v",
   "corridor",
-  "drive",
-  "guessStopM",
+  "vehicle",
+  "roadCondition",
+  "guessM",
   "actualStopM",
-  "brakeSpeedKmh",
-  "visibilityM",
-  "beam",
+  "measuredReactionTimeS",
+  "speedSamples",
+  "beamSeconds",
   "phoneGlances",
-  "speedSamplesKmh",
+  "brakeEvent",
+  "drive",
+  "fogLampSeconds",
 ] as const;
 
+const VEHICLES = ["car", "truck", "twoWheeler"] as const;
+const ROAD_CONDITIONS = ["dry", "wet"] as const;
+
+function oneOf<T extends string>(v: unknown, allowed: readonly T[], name: string): T {
+  if (typeof v !== "string" || !(allowed as readonly string[]).includes(v)) {
+    throw badRequest(`${name} must be one of: ${allowed.join(", ")}.`);
+  }
+  return v as T;
+}
+
+// A number, or null when the player skipped it (no guess) or it never happened (no stop).
+function numberOrNull(v: unknown, name: string, min: number, max: number): number | null {
+  return v === null ? null : numberIn(v, name, min, max);
+}
+
+function validateBrakeEvent(v: unknown): RunSummary["brakeEvent"] {
+  if (v === null) return null;
+  const e = plainObject(v, "brakeEvent");
+  const keys = ["km", "speedKmh", "visibilityM", "stoppedInTime", "marginM"] as const;
+  noExtraKeys(e, keys, "brakeEvent");
+  for (const key of keys) {
+    if (!Object.hasOwn(e, key)) throw badRequest(`brakeEvent: "${key}" is missing.`);
+  }
+  if (typeof e["stoppedInTime"] !== "boolean") throw badRequest("brakeEvent.stoppedInTime must be true or false.");
+  return {
+    km: numberIn(e["km"], "brakeEvent.km", LIMITS.eventKm.min, LIMITS.eventKm.max),
+    speedKmh: numberIn(e["speedKmh"], "brakeEvent.speedKmh", LIMITS.speedKmh.min, LIMITS.speedKmh.max),
+    visibilityM: numberIn(e["visibilityM"], "brakeEvent.visibilityM", LIMITS.visibilityM.min, LIMITS.visibilityM.max),
+    stoppedInTime: e["stoppedInTime"],
+    marginM: numberIn(e["marginM"], "brakeEvent.marginM", LIMITS.marginM.min, LIMITS.marginM.max),
+  };
+}
+
+// The shape is the shared RunSummary (shared/types.ts) plus `drive` and `fogLampSeconds`.
+// Unknown fields are refused, so nothing that identifies a person can be stored by accident.
 export function validateRunSummary(input: Obj): RunSummary {
   noExtraKeys(input, RUN_KEYS, "run");
   for (const key of RUN_KEYS) {
     if (!Object.hasOwn(input, key)) throw badRequest(`run: "${key}" is missing.`);
   }
 
-  if (input["v"] !== 1) throw badRequest("v must be 1.");
   const corridor = knownCorridor(input["corridor"]);
+  const vehicle = oneOf(input["vehicle"], VEHICLES, "vehicle");
+  const roadCondition = oneOf(input["roadCondition"], ROAD_CONDITIONS, "roadCondition");
   const drive = input["drive"];
   if (drive !== "first" && drive !== "second") throw badRequest('drive must be "first" or "second".');
 
-  const beamIn = plainObject(input["beam"], "beam");
-  noExtraKeys(beamIn, ["lowS", "highS", "fogS"], "beam");
+  const beamIn = plainObject(input["beamSeconds"], "beamSeconds");
+  noExtraKeys(beamIn, ["low", "high"], "beamSeconds");
   const { min: bMin, max: bMax } = LIMITS.beamS;
-  const beam = {
-    lowS: numberIn(beamIn["lowS"], "beam.lowS", bMin, bMax),
-    highS: numberIn(beamIn["highS"], "beam.highS", bMin, bMax),
-    fogS: numberIn(beamIn["fogS"], "beam.fogS", bMin, bMax),
+  const beamSeconds = {
+    low: numberIn(beamIn["low"], "beamSeconds.low", bMin, bMax),
+    high: numberIn(beamIn["high"], "beamSeconds.high", bMin, bMax),
   };
 
-  const samples = input["speedSamplesKmh"];
-  if (!Array.isArray(samples)) throw badRequest("speedSamplesKmh must be a list of numbers.");
+  const samples = input["speedSamples"];
+  if (!Array.isArray(samples)) throw badRequest("speedSamples must be a list of { t, kmh }.");
   if (samples.length > LIMITS.speedSamples) {
-    throw badRequest(`speedSamplesKmh can have at most ${LIMITS.speedSamples} values.`);
+    throw badRequest(`speedSamples can have at most ${LIMITS.speedSamples} values.`);
   }
-  const { min: sMin, max: sMax } = LIMITS.speedKmh;
-  const speedSamplesKmh = samples.map((s, i) => numberIn(s, `speedSamplesKmh[${i}]`, sMin, sMax));
+  const speedSamples = samples.map((item, i) => {
+    const sample = plainObject(item, `speedSamples[${i}]`);
+    noExtraKeys(sample, ["t", "kmh"], `speedSamples[${i}]`);
+    return {
+      t: numberIn(sample["t"], `speedSamples[${i}].t`, LIMITS.sampleT.min, LIMITS.sampleT.max),
+      kmh: numberIn(sample["kmh"], `speedSamples[${i}].kmh`, LIMITS.speedKmh.min, LIMITS.speedKmh.max),
+    };
+  });
 
   return {
-    v: 1,
     corridor,
-    drive,
-    guessStopM: numberIn(input["guessStopM"], "guessStopM", LIMITS.stopM.min, LIMITS.stopM.max),
-    actualStopM: numberIn(input["actualStopM"], "actualStopM", LIMITS.stopM.min, LIMITS.stopM.max),
-    brakeSpeedKmh: numberIn(input["brakeSpeedKmh"], "brakeSpeedKmh", sMin, sMax),
-    visibilityM: numberIn(input["visibilityM"], "visibilityM", LIMITS.visibilityM.min, LIMITS.visibilityM.max),
-    beam,
+    vehicle,
+    roadCondition,
+    guessM: numberOrNull(input["guessM"], "guessM", LIMITS.stopM.min, LIMITS.stopM.max),
+    actualStopM: numberOrNull(input["actualStopM"], "actualStopM", LIMITS.stopM.min, LIMITS.stopM.max),
+    measuredReactionTimeS: numberOrNull(
+      input["measuredReactionTimeS"],
+      "measuredReactionTimeS",
+      LIMITS.reactionS.min,
+      LIMITS.reactionS.max,
+    ),
+    speedSamples,
+    beamSeconds,
     phoneGlances: numberIn(input["phoneGlances"], "phoneGlances", LIMITS.phoneGlances.min, LIMITS.phoneGlances.max, true),
-    speedSamplesKmh,
+    brakeEvent: validateBrakeEvent(input["brakeEvent"]),
+    drive,
+    fogLampSeconds: numberIn(input["fogLampSeconds"], "fogLampSeconds", bMin, bMax),
   };
 }

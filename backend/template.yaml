@@ -1,16 +1,23 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  Fog game API: six small Lambdas behind one HTTP API, three DynamoDB tables.
+  Fog game API: seven small Lambdas behind one HTTP API, three DynamoDB tables.
   Everything is sized to stay inside the AWS always-free tier. Deploy to ap-south-1, by hand, by Ananya only.
 
 Parameters:
   AllowedOrigins:
     Type: CommaDelimitedList
-    Default: http://localhost:5173
+    Default: http://localhost:5173,https://main.d1x99ucv4nom4r.amplifyapp.com
     Description: >
       Web origins allowed to call the API (CORS). Comma separated, no trailing slash.
-      Add the Amplify address once there is one, for example http://localhost:5173,https://main.xxxx.amplifyapp.com
+      The default is local development plus the Amplify site. Add any other address the game is served from.
+
+  BedrockModelId:
+    Type: String
+    Default: in.anthropic.claude-haiku-5-5
+    Description: >
+      Bedrock inference profile the coach (POST /coach) calls. The in. profile keeps requests in India
+      (ap-south-1 and ap-south-2). Must be enabled for the account. Change it here, not in code.
 
 Globals:
   Function:
@@ -111,6 +118,10 @@ Resources:
     Properties:
       RetentionInDays: 7
   RefreshLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 7
+  CoachLogs:
     Type: AWS::Logs::LogGroup
     Properties:
       RetentionInDays: 7
@@ -232,6 +243,41 @@ Resources:
           Properties:
             ApiId: !Ref Api
             Path: /debrief
+            Method: POST
+
+  # POST /coach: the grounded coach. A model (Bedrock) writes the debrief, every number is checked, and
+  # any failure falls back to template text. A debrief is up to five model calls, hence the 25 s timeout.
+  # No tables. Allowed to invoke one model only, through the India inference profile.
+  # Unlike the others, this one imports ../coach and ../shared, which SAM's build sandbox can't see, so
+  # `npm run build` bundles it first (scripts in package.json) and SAM just zips build-coach/.
+  CoachFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: build-coach/
+      Handler: coach.handler
+      Timeout: 25
+      LoggingConfig:
+        LogGroup: !Ref CoachLogs
+      Environment:
+        Variables:
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          BEDROCK_REGION: !Ref AWS::Region
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}
+                # The model the profile routes to, in the profile's regions (Mumbai and Hyderabad).
+                - arn:aws:bedrock:ap-south-1::foundation-model/anthropic.claude-haiku-5-5
+                - arn:aws:bedrock:ap-south-2::foundation-model/anthropic.claude-haiku-5-5
+      Events:
+        Post:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /coach
             Method: POST
 
   # GET /stats: reads the counters.

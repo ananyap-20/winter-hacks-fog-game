@@ -255,7 +255,8 @@ export function buildDetails(g: THREE.Group, { dx, wsTilt, wsBottom, lift }: Fra
 
   // ── Roof light, switched off
   k.box(0.16, 0.025, 0.09, trim, 0, 1.488, -0.2);
-  k.box(0.1, 0.004, 0.05, cabinMat(d.domeLens), 0, 1.474, -0.2);
+  const domeLensMat = glowMat(d.domeLens, 0.7); // lit warm by setDome() when the cabin light is on
+  k.box(0.1, 0.004, 0.05, domeLensMat, 0, 1.474, -0.2);
 
   // ── Grab handles above the passenger door and both rear doors
   for (const [side, z] of [[-1, 0.05], [-1, 1.0], [1, 1.0]] as const) {
@@ -347,6 +348,11 @@ export function buildDetails(g: THREE.Group, { dx, wsTilt, wsBottom, lift }: Fra
   let angle = 0, velocity = 0, time = 0;
 
   return {
+    // The roof light's lens: dull plastic when off, a warm glow when on
+    setDome(on: boolean) {
+      if (on) domeLensMat.color.set(0xffc870).multiplyScalar(2);
+      else domeLensMat.color.set(d.domeLens).multiplyScalar(0.7);
+    },
     // The hazard button's triangle: dim when off, a soft red glow when the hazards are on
     setHazards(on: boolean) {
       const v = on ? 2.1 : 0.5;

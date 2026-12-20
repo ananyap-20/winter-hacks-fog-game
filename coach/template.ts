@@ -43,10 +43,9 @@ export function templateLines(f: Facts): Line[] {
 
   if (f.guessM !== null) {
     const closeEnough = f.guessOffM !== null && Math.abs(f.guessOffM) <= 5;
-    const compare =
-      f.actualStopM !== null
-        ? `You guessed ${f.guessM} m before driving, and you needed ${f.actualStopM} m.`
-        : `You guessed ${f.guessM} m before driving. The calculation at ${f.guessSpeedKmh} km/h says ${f.calculatedAtGuessSpeedM} m.`;
+    // The verdict compares the guess with the calculation at the speed the guess was asked at, so this
+    // sentence quotes that same calculation (not the stop at the speed actually driven, which differs).
+    const compare = `You guessed ${f.guessM} m to stop from ${f.guessSpeedKmh} km/h before driving, and the calculation says ${f.calculatedAtGuessSpeedM} m.`;
     const verdict = closeEnough
       ? "That is close."
       : f.guessOffM! > 0

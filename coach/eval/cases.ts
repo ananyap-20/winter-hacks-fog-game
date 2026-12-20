@@ -38,7 +38,7 @@ export const CASES: DrivingCase[] = [
       actualStopM: 66,
       brakeEvent: { km: 62, speedKmh: 50, visibilityM: 80, stoppedInTime: true, marginM: 14 },
     }),
-    mustMatch: [/doing 50 km\/h/, /could see 80 m/, /14 m to spare/, /You guessed 100 m/, /needed 66 m/],
+    mustMatch: [/doing 50 km\/h/, /could see 80 m/, /14 m to spare/, /You guessed 100 m/, /calculation says 128 m/],
     not: [/too late/, /more than you could see/],
   },
   {

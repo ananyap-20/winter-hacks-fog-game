@@ -1,5 +1,3 @@
-import type { RunSummary } from "../../backend/types.ts";
-
 export type GuessVerdict = "short" | "long" | "close";
 
 export interface GuessComparison {
@@ -15,7 +13,7 @@ const CLOSE_FRACTION = 0.1;
 const CLOSE_MIN_M = 5;
 
 // How far off was the player's guess of their stopping distance? Pure: no DOM, no network.
-export function compareGuess(summary: Pick<RunSummary, "guessStopM" | "actualStopM">): GuessComparison {
+export function compareGuess(summary: { guessStopM: number; actualStopM: number }): GuessComparison {
   const guessM = Math.round(summary.guessStopM);
   const actualM = Math.round(summary.actualStopM);
   const errorM = guessM - actualM;

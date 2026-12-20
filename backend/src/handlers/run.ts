@@ -12,7 +12,8 @@ export function makeHandler(getDeps: GetDeps) {
       const run = validateRunSummary(readJsonObject(event));
       const deps = await getDeps();
       await deps.storage.putRun(deps.newId(), run, Math.floor(deps.nowMs() / 1000));
-      await deps.storage.addToCounters(deltaForRun(run));
+      const delta = deltaForRun(run);
+      if (delta.runs > 0) await deps.storage.addToCounters(delta); // no guess or no stop: stored, not counted
       const body: RunStored = { ok: true };
       return { status: 201, body };
     });

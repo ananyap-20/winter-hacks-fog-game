@@ -8,48 +8,57 @@ const round = (n: number) => Math.round(n);
 
 export function buildDebrief(run: RunSummary): string[] {
   const lines: string[] = [];
+  const event = run.brakeEvent; // null when the player never had to brake
+  const guess = run.guessM; // null when the player skipped the guess
+  const actual = run.actualStopM; // null when they never had to stop
 
-  const diff = round(Math.abs(run.guessStopM - run.actualStopM));
-  const verdict =
-    diff <= Math.max(5, run.actualStopM * 0.1)
-      ? "That was close."
-      : run.guessStopM < run.actualStopM
-        ? `That was ${diff} m short.`
-        : `That was ${diff} m long.`;
-  lines.push(`You guessed ${round(run.guessStopM)} m. It took ${round(run.actualStopM)} m. ${verdict}`);
+  if (guess !== null && actual !== null) {
+    const diff = round(Math.abs(guess - actual));
+    const verdict =
+      diff <= Math.max(5, actual * 0.1)
+        ? "That was close."
+        : guess < actual
+          ? `That was ${diff} m short.`
+          : `That was ${diff} m long.`;
+    lines.push(`You guessed ${round(guess)} m. It took ${round(actual)} m. ${verdict}`);
+  }
 
-  // The formula, laid out for the speed they braked at.
-  const v = run.brakeSpeedKmh / 3.6;
-  const reaction = round(v * REACTION_S);
-  const braking = round((v * v) / (2 * BRAKE_MS2));
-  if (run.brakeSpeedKmh > 0) {
+  if (event) {
+    // The formula, laid out for the speed they were going when the brake event began.
+    const v = event.speedKmh / 3.6;
+    const reaction = round(v * REACTION_S);
+    const braking = round((v * v) / (2 * BRAKE_MS2));
+    if (event.speedKmh > 0) {
+      lines.push(
+        `At ${round(event.speedKmh)} km/h, stopping needs about ${round(stoppingDistanceM(event.speedKmh))} m: ` +
+          `${reaction} m before the brakes bite (${REACTION_S} s to react) and ${braking} m of braking.`,
+      );
+    }
+
+    const stopNeeded = Math.max(actual ?? 0, stoppingDistanceM(event.speedKmh));
     lines.push(
-      `At ${round(run.brakeSpeedKmh)} km/h, stopping needs about ${round(stoppingDistanceM(run.brakeSpeedKmh))} m: ` +
-        `${reaction} m before the brakes bite (${REACTION_S} s to react) and ${braking} m of braking.`,
+      stopNeeded > event.visibilityM
+        ? `You could see about ${round(event.visibilityM)} m. That is less than the distance needed to stop.`
+        : `You could see about ${round(event.visibilityM)} m. That was enough room to stop.`,
     );
   }
 
-  const stopNeeded = Math.max(run.actualStopM, stoppingDistanceM(run.brakeSpeedKmh));
-  lines.push(
-    stopNeeded > run.visibilityM
-      ? `You could see about ${round(run.visibilityM)} m. That is less than the distance needed to stop.`
-      : `You could see about ${round(run.visibilityM)} m. That was enough room to stop.`,
-  );
-
-  if (run.beam.highS > 0) {
-    lines.push(`High beam was on for ${round(run.beam.highS)} s. In fog it lights the fog in front of you more than the road.`);
+  if (run.beamSeconds.high > 0) {
+    lines.push(`High beam was on for ${round(run.beamSeconds.high)} s. In fog it lights the fog in front of you more than the road.`);
   }
-  if (run.beam.fogS > 0) {
-    lines.push(`Fog lamps were on for ${round(run.beam.fogS)} s.`);
+  if (run.fogLampSeconds > 0) {
+    lines.push(`Fog lamps were on for ${round(run.fogLampSeconds)} s.`);
   }
 
   if (run.phoneGlances > 0) {
-    const metres = round(run.brakeSpeedKmh / 3.6); // one second of looking away
+    const count = `You looked at the phone ${run.phoneGlances} time${run.phoneGlances === 1 ? "" : "s"}.`;
     lines.push(
-      `You looked at the phone ${run.phoneGlances} time${run.phoneGlances === 1 ? "" : "s"}. ` +
-        `One second of looking away at ${round(run.brakeSpeedKmh)} km/h is about ${metres} m driven without watching the road.`,
+      event
+        ? `${count} One second of looking away at ${round(event.speedKmh)} km/h is about ${round(event.speedKmh / 3.6)} m driven without watching the road.`
+        : count,
     );
   }
 
+  if (lines.length === 0) lines.push("There was no braking in this drive, so there is nothing to compare.");
   return lines;
 }

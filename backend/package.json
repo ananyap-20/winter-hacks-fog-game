@@ -12,12 +12,14 @@
     "test": "node --test \"test/*.test.ts\"",
     "check": "npm run typecheck && npm run test",
     "validate": "sam validate --lint",
-    "build": "sam build"
+    "build": "npm run bundle:coach && sam build",
+    "bundle:coach": "esbuild src/handlers/coach.ts --bundle --platform=node --target=node22 --format=esm --external:@aws-sdk/* --outfile=build-coach/coach.mjs"
   },
   "dependencies": {
     "esbuild": "^0.28.2"
   },
   "devDependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1194.0",
     "@aws-sdk/client-dynamodb": "^3.1194.0",
     "@aws-sdk/lib-dynamodb": "^3.1194.0",
     "@types/aws-lambda": "^8.10.150",

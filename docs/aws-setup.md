@@ -9,7 +9,7 @@ How the AWS account is set up and how the backend gets deployed. **The backend i
 - **Budgets:** none. Deliberate. This means nothing will warn about spend, so look at the Billing console now and then.
 - **Who deploys:** only Ananya. Teammates don't need AWS access. They call the API URL, and the game works without it (see `src/api/`).
 - **Free tier only.** Every resource is sized to stay inside the always-free limits, and the notes below say which ones aren't always free.
-- **No Bedrock.** `/debrief` is template text. No AI service is used anywhere.
+- **Bedrock only for `POST /coach`.** `/debrief` is still template text. `/coach` calls one model (`BedrockModelId` in `backend/template.yaml`, default `in.anthropic.claude-haiku-5-5`, India profile) and falls back to template text if Bedrock refuses, so it works without Bedrock access. Bedrock is pay per use and needs the account allowed to call it (not on the Free plan until upgraded, as of 20 Dec).
 - **No keys in the repo.** No access keys, no `.env`. Local login is `aws login` (below), which keeps short-lived credentials on the laptop, outside the repo.
 - **Root account MFA: still to do.** Turn it on, and don't use the root user for day-to-day work.
 
@@ -42,7 +42,7 @@ aws login --profile fog   # only if the login has expired
 cd backend
 npm run check            # typecheck + 90 tests
 sam validate --lint --region ap-south-1
-sam build
+npm run build        # bundles the coach handler, then sam build (a plain sam build fails on /coach)
 sam deploy --stack-name fog-dev --region ap-south-1 --profile fog --capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset
 ```
 
@@ -78,7 +78,7 @@ Everything below is inside the free tier at hackathon traffic. These are the thi
 | S3 | 5 GB for 12 months | `sam deploy` makes one small bucket for the code. Pennies at most |
 | Data transfer out | 100 GB a month | Not a worry |
 
-Deliberately not used, because they are the usual surprise bills: no VPC or NAT gateway (the Lambdas aren't in a VPC), no X-Ray, no WAF, no custom domain or Route 53, no API keys or usage plans, no Bedrock, no DynamoDB on-demand or autoscaling.
+Deliberately not used, because they are the usual surprise bills: no VPC or NAT gateway (the Lambdas aren't in a VPC), no X-Ray, no WAF, no custom domain or Route 53, no API keys or usage plans, no DynamoDB on-demand or autoscaling. Bedrock is used only by `/coach`, and has no budget alert, so keep an eye on Billing.
 
 The Free plan's own rules (credits, and what happens at the end of the free period) are set by AWS and change. Read the plan page in the Billing console before relying on any of this.
 

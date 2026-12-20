@@ -8,5 +8,7 @@ export const TOASTS = {
   hazardsOff: "hazard lights off",
   demisterOn: "demister on",
   demisterOff: "demister off",
+  cabinLightOn: "cabin light on",
+  cabinLightOff: "cabin light off",
   showFor: 1.8, // seconds on screen
 };

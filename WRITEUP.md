@@ -30,14 +30,14 @@ The theme is making winter easier for someone. For the many people who must driv
 
 The backend runs in `ap-south-1` (Mumbai), deployed with AWS SAM:
 - **Amazon API Gateway (HTTP API)** in front of the endpoints `/corridors`, `/plan`, `/run`, `/debrief` and `/stats`
-- **AWS Lambda**, six functions: the five endpoints above, plus one on a schedule (`rate(3 hours)`) that refreshes the visibility forecast from Open-Meteo
+- **AWS Lambda**, seven functions: the endpoints above and `/coach`, plus one on a schedule (`rate(3 hours)`) that refreshes the visibility forecast from Open-Meteo
 - **Amazon DynamoDB**, three tables: the cached forecast, the finished runs, and the run counters. Counters use atomic updates so two players finishing at once can't lose a count
 - **Amazon CloudWatch Logs** for each function
 - **AWS Amplify Hosting** serves the site: [AMPLIFY URL]
 
 What the player sees come from AWS: the forecast line in the briefing and the planner's visibility numbers (fetched and cached by the scheduled Lambda), and each finished run is sent to the `/run` endpoint, which validates it and updates counters. If the API is down the game still works: the client times out after 4 seconds, retries once, and then says it is showing a typical night instead of tonight's forecast, never presenting offline numbers as live.
 
-We did not use Amazon Bedrock. The coach that explains a drive in plain words is plain code with a fixed template, and it checks that every number it says comes from the stopping-distance calculation. The code to plug a model in exists but isn't connected.
+**Amazon Bedrock** is used in one place: the `/coach` Lambda asks a Claude model to explain your last drive in plain words. The coach is built to be safe: it can only call tools that run the stopping-distance calculation, every number in its answer is checked against those results, anything about accidents or blame is rejected, and on any failure the player sees a fixed template debrief instead. [CHECK BEFORE SUBMITTING: confirm /coach really reaches Bedrock on the deployed stack. If the account can't call the model, the template is what players see, and this paragraph should say so.]
 
 ## How we built it
 

@@ -23,6 +23,7 @@ export class Car {
   fogLamps = false; // F
   hazards = false; // H
   demister = false; // C
+  cabinLight = false; // I: the warm roof light
   mist = new Mist();
   // Which lane the car is heading for. A and D change it. 0 = its own lane, the left one.
   laneX: number = CONFIG.road.laneX;
@@ -40,6 +41,7 @@ export class Car {
   private blink = 0; // seconds, for the hazard lights
   private blinkLit = false;
   private fogSpots: THREE.SpotLight[] = [];
+  private domeLight!: THREE.PointLight;
   private hazardMaterial = new THREE.MeshBasicMaterial();
 
   private lights: THREE.SpotLight[] = [];
@@ -160,7 +162,7 @@ export class Car {
   private switches(dt: number, input: Input) {
     if (dt === 0) {
       // Paused: ignore key presses that happen now, so they don't all fire when you carry on
-      for (const code of ["KeyF", "KeyH", "KeyC", "KeyA", "KeyD"]) input.justPressed(code);
+      for (const code of ["KeyF", "KeyH", "KeyC", "KeyI", "KeyA", "KeyD"]) input.justPressed(code);
       return;
     }
     if (input.justPressed("KeyF")) {
@@ -182,6 +184,13 @@ export class Car {
       this.demister = !this.demister;
       click(0.1, 1300);
       showToast(this.demister ? TOASTS.demisterOn : TOASTS.demisterOff);
+    }
+    if (input.justPressed("KeyI")) {
+      this.cabinLight = !this.cabinLight;
+      this.domeLight.intensity = this.cabinLight ? CONFIG.interior.domeLight.intensity : 0;
+      this.interior.setDome(this.cabinLight);
+      click(0.1, 1500);
+      showToast(this.cabinLight ? TOASTS.cabinLightOn : TOASTS.cabinLightOff);
     }
     // [D] moves right: off the shoulder back into your lane, or out into the other lane.
     // [A] moves left: back into your lane, or off the road when there's somewhere to pull off.
@@ -357,6 +366,13 @@ export class Car {
       light.target.position.set(0, 0.7, 0.4); // middle of the cabin
       this.group.add(light, light.target);
     }
+
+    // The warm roof light: off until [I]. Interior layer only, so it doesn't light the road.
+    const dl = CONFIG.interior.domeLight;
+    this.domeLight = new THREE.PointLight(dl.color, 0, dl.distance, 1.5);
+    this.domeLight.layers.set(INTERIOR_LAYER);
+    this.domeLight.position.set(...dl.from);
+    this.group.add(this.domeLight);
 
     const g = CONFIG.interior.clusterGlow;
     const glow = new THREE.PointLight(g.color, g.intensity, g.distance, 1);

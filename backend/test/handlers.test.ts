@@ -168,8 +168,68 @@ test("POST /run stores the run and bumps the counters", async () => {
 
 test("POST /run: a guess that was too long doesn't count as too short", async () => {
   const { storage, getDeps } = makeDeps();
-  await makeRun(getDeps)(makeEvent("POST", { body: validRun({ drive: "second", guessStopM: 80, actualStopM: 50 }) }));
+  await makeRun(getDeps)(makeEvent("POST", { body: validRun({ drive: "second", guessM: 80, actualStopM: 50 }) }));
   assert.deepEqual(storage.counters, { runs: 1, firstRuns: 0, secondRuns: 1, tooShort: 0, errSumFirstM: 0, errSumSecondM: 30 });
+});
+
+test("POST /run: exactly what the sim sends is accepted", async () => {
+  // Same fields as SimRunSummary in src/drive/runLog.ts, with the player's guess skipped for the second drive.
+  const { storage, getDeps } = makeDeps();
+  const sim = {
+    corridor: "delhi-karnal",
+    vehicle: "car",
+    roadCondition: "dry",
+    guessM: 55,
+    actualStopM: 48,
+    measuredReactionTimeS: null,
+    speedSamples: [
+      { t: 0, kmh: 0 },
+      { t: 30, kmh: 70 },
+    ],
+    beamSeconds: { low: 120, high: 4 },
+    phoneGlances: 0,
+    brakeEvent: { km: 12.3, speedKmh: 70, visibilityM: 60, stoppedInTime: true, marginM: 11.4 },
+    drive: "second",
+    fogLampSeconds: 20,
+  };
+  const res = await makeRun(getDeps)(makeEvent("POST", { body: sim }));
+  assert.equal(res.statusCode, 201);
+  assert.deepEqual(storage.runs[0]?.run, sim);
+  assert.deepEqual(storage.counters, { runs: 1, firstRuns: 0, secondRuns: 1, tooShort: 0, errSumFirstM: 0, errSumSecondM: 7 });
+});
+
+test("POST /run: a skipped guess is stored but not counted", async () => {
+  const { storage, getDeps } = makeDeps();
+  const res = await makeRun(getDeps)(makeEvent("POST", { body: validRun({ guessM: null }) }));
+  assert.equal(res.statusCode, 201);
+  assert.equal(storage.runs.length, 1);
+  assert.equal(storage.counters, null, "nothing was added to the totals");
+});
+
+test("POST /run: a drive with no stop is stored but not counted", async () => {
+  const { storage, getDeps } = makeDeps();
+  const res = await makeRun(getDeps)(makeEvent("POST", { body: validRun({ actualStopM: null, brakeEvent: null }) }));
+  assert.equal(res.statusCode, 201);
+  assert.equal(storage.runs.length, 1);
+  assert.equal(storage.counters, null);
+});
+
+test("POST /run refuses the old run shape", async () => {
+  const { storage, getDeps } = makeDeps();
+  const old = {
+    v: 1,
+    corridor: "delhi-karnal",
+    drive: "first",
+    guessStopM: 40,
+    actualStopM: 62,
+    brakeSpeedKmh: 62,
+    visibilityM: 45,
+    beam: { lowS: 80, highS: 12, fogS: 30 },
+    phoneGlances: 2,
+    speedSamplesKmh: [0, 20, 40, 62, 60],
+  };
+  assertJsonError(await makeRun(getDeps)(makeEvent("POST", { body: old })), 400, "bad_request");
+  assert.equal(storage.runs.length, 0);
 });
 
 test("POST /run: ten runs at once all get counted", async () => {
@@ -185,7 +245,7 @@ test("POST /run rejects bad runs and stores nothing", async () => {
   const run = makeRun(getDeps);
   assertJsonError(await run(makeEvent("POST", { body: validRun({ corridor: "nowhere" }) })), 400, "bad_request");
   assertJsonError(await run(makeEvent("POST", { body: validRun({ name: "x" }) })), 400, "bad_request");
-  assertJsonError(await run(makeEvent("POST", { body: validRun({ guessStopM: 0 }) })), 400, "bad_request");
+  assertJsonError(await run(makeEvent("POST", { body: validRun({ guessM: 0 }) })), 400, "bad_request");
   assertJsonError(await run(makeEvent("POST", { rawBody: "{not json" })), 400, "bad_request");
   assertJsonError(await run(makeEvent("POST", { rawBody: "[1,2]" })), 400, "bad_request");
   assertJsonError(await run(makeEvent("POST", {})), 400, "bad_request");
@@ -244,7 +304,14 @@ test("POST /debrief returns template text and touches no storage", async () => {
 });
 
 test("POST /debrief with a clean run stays short and honest", async () => {
-  const run = validRun({ guessStopM: 60, actualStopM: 62, phoneGlances: 0, beam: { lowS: 100, highS: 0, fogS: 0 }, visibilityM: 200 });
+  const run = validRun({
+    guessM: 60,
+    actualStopM: 62,
+    phoneGlances: 0,
+    beamSeconds: { low: 100, high: 0 },
+    fogLampSeconds: 0,
+    brakeEvent: { km: 56.3, speedKmh: 62, visibilityM: 200, stoppedInTime: true, marginM: 138 },
+  });
   const body = parse(await debriefHandler(makeEvent("POST", { body: run })));
   const text: string = body.lines.join(" ");
   assert.match(text, /That was close\./);
@@ -253,7 +320,29 @@ test("POST /debrief with a clean run stays short and honest", async () => {
 });
 
 test("POST /debrief rejects bad runs", async () => {
-  assertJsonError(await debriefHandler(makeEvent("POST", { body: validRun({ visibilityM: 0 }) })), 400, "bad_request");
+  const badEvent = { km: 1, speedKmh: 60, visibilityM: 0, stoppedInTime: true, marginM: 1 };
+  assertJsonError(await debriefHandler(makeEvent("POST", { body: validRun({ brakeEvent: badEvent }) })), 400, "bad_request");
+});
+
+test("POST /debrief with no guess skips the comparison line", async () => {
+  const body = parse(await debriefHandler(makeEvent("POST", { body: validRun({ guessM: null }) })));
+  const text: string = body.lines.join(" ");
+  assert.doesNotMatch(text, /You guessed/);
+  assert.match(text, /at 62 km\/h/i);
+});
+
+test("POST /debrief with no guess and no brake event still answers", async () => {
+  const run = validRun({ guessM: null, actualStopM: null, brakeEvent: null, phoneGlances: 0, beamSeconds: { low: 5, high: 0 }, fogLampSeconds: 0 });
+  const res = await debriefHandler(makeEvent("POST", { body: run }));
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(parse(res).lines, ["There was no braking in this drive, so there is nothing to compare."]);
+});
+
+test("POST /debrief mentions fog lamps and phone glances without a brake event", async () => {
+  const run = validRun({ guessM: null, actualStopM: null, brakeEvent: null, fogLampSeconds: 9, phoneGlances: 1 });
+  const text: string = parse(await debriefHandler(makeEvent("POST", { body: run }))).lines.join(" ");
+  assert.match(text, /Fog lamps were on for 9 s/);
+  assert.match(text, /phone 1 time\./);
 });
 
 // ---- GET /stats ----
@@ -281,10 +370,10 @@ test("GET /stats with several runs: average error, share too short, first vs sec
   const { getDeps } = makeDeps();
   const run = makeRun(getDeps);
   // first drives: errors 22 (short) and 40 (short); second drives: 5 (long) and 3 (short)
-  await run(makeEvent("POST", { body: validRun({ drive: "first", guessStopM: 40, actualStopM: 62 }) }));
-  await run(makeEvent("POST", { body: validRun({ drive: "first", guessStopM: 20, actualStopM: 60 }) }));
-  await run(makeEvent("POST", { body: validRun({ drive: "second", guessStopM: 55, actualStopM: 50 }) }));
-  await run(makeEvent("POST", { body: validRun({ drive: "second", guessStopM: 47, actualStopM: 50 }) }));
+  await run(makeEvent("POST", { body: validRun({ drive: "first", guessM: 40, actualStopM: 62 }) }));
+  await run(makeEvent("POST", { body: validRun({ drive: "first", guessM: 20, actualStopM: 60 }) }));
+  await run(makeEvent("POST", { body: validRun({ drive: "second", guessM: 55, actualStopM: 50 }) }));
+  await run(makeEvent("POST", { body: validRun({ drive: "second", guessM: 47, actualStopM: 50 }) }));
   const { stats } = parse(await makeStats(getDeps)(makeEvent("GET")));
   assert.equal(stats.runs, 4);
   assert.equal(stats.label, null);

@@ -30,6 +30,14 @@ export const MENU = {
   headline: "The fog came down an hour ago.\nYou just want to get home.",
   description:
     "A short game about driving at night in winter fog, and the few seconds you get when something appears in front of you. Every danger in it is real.",
+  // The roads you can pick on the title screen. id matches data/corridors. The drive itself is the same
+  // fog highway; the road sets the briefing and the forecast you are told about.
+  roadsLabel: "choose your road",
+  roads: [
+    { id: "delhi-karnal", name: "Delhi to Karnal", road: "NH-44", note: "the old Grand Trunk Road: towns, villages, dhabas" },
+    { id: "ambala-ludhiana", name: "Ambala to Ludhiana", road: "NH-44", note: "Punjab, flat fields and fog banks" },
+    { id: "delhi-agra", name: "Delhi to Agra", road: "the Yamuna Expressway", note: "long and straight: fog and speed" },
+  ],
   start: "start driving",
   plan: "back to the planner", // the front page: a trip, a departure time, a guess of your stopping distance
   // Shown on the title screen when the player has planned a trip. {route} and {time} are filled in.
@@ -42,7 +50,7 @@ export const MENU = {
   // The middle line is the forecast: see `forecast` below. It is filled in when it fades in, so a slow
   // network never holds the briefing up.
   briefing: [
-    "Delhi to Karnal, on NH-44.",
+    "{route}",
     "{forecast}",
     "Saturday, 11:10 at night.",
   ],
@@ -70,6 +78,7 @@ export const MENU = {
     ["L", "low / high beam"],
     ["F", "fog lamps"],
     ["H", "hazard lights"],
+    ["I", "cabin light"],
     ["C", "demister"],
     ["A / D", "change lane"],
     ["mouse", "look around"],

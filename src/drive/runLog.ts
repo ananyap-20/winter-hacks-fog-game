@@ -9,6 +9,10 @@ import { stoppingDistanceM } from "../../shared/stopping";
 //
 // Until Ananya's API accepts this shape, it answers 400 and the client just reports the run as not
 // stored. The game never waits on it.
+// Where the planner looks for the drive just finished. Same value as LAST_RUN_KEY in src/plan/lastrun.ts,
+// copied here so the sim doesn't have to load the planner's code.
+const LAST_RUN_KEY = "fog.lastRun.v1";
+
 export interface SimRunSummary extends RunSummary {
   drive: "first" | "second";
   fogLampSeconds: number;
@@ -91,6 +95,13 @@ export class RunLog {
       drive: drive <= 1 ? "first" : "second",
       fogLampSeconds: Math.round(this.fog),
     };
+    // Keep it for the planner's "Your last drive" (src/plan/lastrun.ts reads this key). Each attempt
+    // overwrites the one before, so after a retry it holds the final result. A blocked store is fine.
+    try {
+      sessionStorage.setItem(LAST_RUN_KEY, JSON.stringify(run));
+    } catch {
+      // nothing to do: the planner then has no last drive to show
+    }
     // Fire and forget. The client's type is Ananya's older shape until she switches to this one.
     void api.postRun(run as never).then((res) => {
       if (res.offline) console.info(`run summary not stored: ${res.reason ?? "offline"}`);

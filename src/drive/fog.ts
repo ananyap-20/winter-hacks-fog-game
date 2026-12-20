@@ -172,7 +172,7 @@ export class FogRenderer {
           col += max(scene - 1.0, 0.0) * through(dist, visibility * lightReach);
 
           // 2. Walk along the line of sight and add up how much lit-up fog it crosses.
-          const int STEPS = 16;
+          const int STEPS = ${CONFIG.fog.steps};
           float stepLen = min(dist, 40.0) / float(STEPS);
           float jitter = hash(vec3(gl_FragCoord.xy, 1.0));
           float lit = 0.0;

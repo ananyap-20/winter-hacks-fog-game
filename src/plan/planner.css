@@ -1,0 +1,49 @@
+/* The planner page. Same look as the game's menu: small monospace, light grey on black, no cards or emoji. */
+html, body { margin: 0; min-height: 100%; background: #000; }
+body { color: #cfd3d6; font: 14px/1.6 monospace; text-shadow: 0 0 4px #000; }
+.planner { max-width: 640px; margin: 0 auto; padding: 32px 20px 80px; }
+h1 { font-size: 18px; font-weight: normal; letter-spacing: 0.04em; margin: 0 0 12px; }
+h2 { font-size: 16px; font-weight: normal; margin: 36px 0 8px; border-top: 1px solid #2a2d30; padding-top: 24px; }
+h3 { font-size: 14px; font-weight: normal; color: #9aa0a4; margin: 24px 0 6px; }
+p { margin: 0 0 10px; }
+.intro, .hint { color: #8d9296; }
+.hint { font-size: 12px; }
+.error { color: #ffb070; min-height: 1.6em; font-size: 12px; }
+.field { display: block; margin: 0 0 12px; }
+.field > select, .field > input { display: block; margin-top: 4px; width: 100%; box-sizing: border-box; }
+select, input, button, .button {
+  font: inherit; color: #cfd3d6; background: #0b0c0d; border: 1px solid #4a4e52; border-radius: 0; padding: 8px 10px;
+}
+button, .button { cursor: pointer; text-decoration: none; display: inline-block; }
+button:hover, .button:hover { border-color: #cfd3d6; }
+button:disabled { color: #6a6f73; cursor: default; }
+button.quiet { border-color: #2a2d30; color: #8d9296; }
+:focus-visible { outline: 2px solid #ffb070; outline-offset: 2px; }
+.lead { font-size: 15px; }
+.lead.problem { color: #ffb070; }
+.problems { padding-left: 18px; margin: 0 0 10px; }
+.problems li { margin-bottom: 6px; }
+.option-list { list-style: none; padding: 0; margin: 0; }
+.option { display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; width: 100%; text-align: left; border-color: #1d1f21; }
+.option.chosen { border-color: #cfd3d6; }
+.bar { background: #15171a; height: 8px; display: block; }
+.barfill { background: #ffb070; height: 8px; display: block; }
+.note { text-align: right; color: #8d9296; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row input { flex: 1 1 120px; }
+.ledger { margin-top: 28px; }
+.ledger summary { cursor: pointer; margin-bottom: 8px; }
+.ledger ul { list-style: none; padding: 0; margin: 0 0 10px; }
+.ledger li { margin-bottom: 8px; }
+.tag { display: inline-block; min-width: 82px; font-size: 11px; color: #000; background: #6a6f73; padding: 0 6px; margin-right: 6px; text-align: center; }
+.prov-standard .tag { background: #9fb8a0; }
+.prov-data .tag { background: #9db3c7; }
+.prov-player .tag { background: #cfd3d6; }
+.prov-illustrative .tag { background: #ffb070; }
+.start { margin-top: 32px; }
+.start .button { border-color: #cfd3d6; padding: 10px 18px; }
+@media (max-width: 520px) { .option { grid-template-columns: 90px 1fr 70px; } }
+.intake { margin: 0 0 20px; }
+.intake .row { align-items: end; }
+.intake .field { flex: 1 1 260px; margin: 0; }
+.message { border-left: 2px solid #4a4e52; padding-left: 12px; }

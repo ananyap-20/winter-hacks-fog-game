@@ -5,5 +5,5 @@ export const ENDING = {
     "Slow down. Low beam. Keep your distance. Be patient.",
     "Drive the way you just did, and you give yourself time to stop.",
   ],
-  again: "press space to drive again",
+  again: "press space to drive again  ·  press P for the planner",
 };

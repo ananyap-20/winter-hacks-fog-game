@@ -1,0 +1,290 @@
+{
+  "id": "delhi-karnal",
+  "name": "Delhi to Karnal (NH44)",
+  "lengthKm": 115.3,
+  "source": "OpenStreetMap contributors (route from OSRM, road types from OSM place nodes)",
+  "places": [
+    {
+      "name": "Gannaur",
+      "km": 51.3
+    },
+    {
+      "name": "Samalkha",
+      "km": 62.8
+    },
+    {
+      "name": "Panipat",
+      "km": 80
+    },
+    {
+      "name": "Gharaunda",
+      "km": 96.3
+    },
+    {
+      "name": "Karnal",
+      "km": 114.8
+    }
+  ],
+  "stretches": [
+    {
+      "startKm": 0,
+      "endKm": 19.8,
+      "roadType": "highway",
+      "start": [
+        28.707,
+        77.1701
+      ],
+      "end": [
+        28.8653,
+        77.1232
+      ]
+    },
+    {
+      "startKm": 19.8,
+      "endKm": 20.8,
+      "roadType": "village",
+      "start": [
+        28.8653,
+        77.1232
+      ],
+      "end": [
+        28.8741,
+        77.1214
+      ]
+    },
+    {
+      "startKm": 20.8,
+      "endKm": 23.5,
+      "roadType": "highway",
+      "start": [
+        28.8741,
+        77.1214
+      ],
+      "end": [
+        28.8977,
+        77.1128
+      ]
+    },
+    {
+      "startKm": 23.5,
+      "endKm": 24.5,
+      "roadType": "village",
+      "start": [
+        28.8977,
+        77.1128
+      ],
+      "end": [
+        28.9061,
+        77.1092
+      ]
+    },
+    {
+      "startKm": 24.5,
+      "endKm": 28,
+      "roadType": "highway",
+      "start": [
+        28.9061,
+        77.1092
+      ],
+      "end": [
+        28.9363,
+        77.0994
+      ]
+    },
+    {
+      "startKm": 28,
+      "endKm": 29,
+      "roadType": "village",
+      "start": [
+        28.9363,
+        77.0994
+      ],
+      "end": [
+        28.945,
+        77.0969
+      ]
+    },
+    {
+      "startKm": 29,
+      "endKm": 30,
+      "roadType": "highway",
+      "start": [
+        28.945,
+        77.0969
+      ],
+      "end": [
+        28.9538,
+        77.0945
+      ]
+    },
+    {
+      "startKm": 30,
+      "endKm": 31,
+      "roadType": "village",
+      "start": [
+        28.9538,
+        77.0945
+      ],
+      "end": [
+        28.9625,
+        77.092
+      ]
+    },
+    {
+      "startKm": 31,
+      "endKm": 48.5,
+      "roadType": "highway",
+      "start": [
+        28.9625,
+        77.092
+      ],
+      "end": [
+        29.1149,
+        77.0477
+      ]
+    },
+    {
+      "startKm": 48.5,
+      "endKm": 49.5,
+      "roadType": "village",
+      "start": [
+        29.1149,
+        77.0477
+      ],
+      "end": [
+        29.1237,
+        77.0451
+      ]
+    },
+    {
+      "startKm": 49.5,
+      "endKm": 61.3,
+      "roadType": "highway",
+      "start": [
+        29.1237,
+        77.0451
+      ],
+      "end": [
+        29.2261,
+        77.0159
+      ]
+    },
+    {
+      "startKm": 61.3,
+      "endKm": 64,
+      "roadType": "town",
+      "start": [
+        29.2261,
+        77.0159
+      ],
+      "end": [
+        29.2501,
+        77.009
+      ]
+    },
+    {
+      "startKm": 64,
+      "endKm": 77,
+      "roadType": "highway",
+      "start": [
+        29.2501,
+        77.009
+      ],
+      "end": [
+        29.3637,
+        76.9772
+      ]
+    },
+    {
+      "startKm": 77,
+      "endKm": 83,
+      "roadType": "town",
+      "start": [
+        29.3637,
+        76.9772
+      ],
+      "end": [
+        29.4166,
+        76.9693
+      ]
+    },
+    {
+      "startKm": 83,
+      "endKm": 94.8,
+      "roadType": "highway",
+      "start": [
+        29.4166,
+        76.9693
+      ],
+      "end": [
+        29.5222,
+        76.9726
+      ]
+    },
+    {
+      "startKm": 94.8,
+      "endKm": 97.8,
+      "roadType": "town",
+      "start": [
+        29.5222,
+        76.9726
+      ],
+      "end": [
+        29.5491,
+        76.9743
+      ]
+    },
+    {
+      "startKm": 97.8,
+      "endKm": 107.3,
+      "roadType": "highway",
+      "start": [
+        29.5491,
+        76.9743
+      ],
+      "end": [
+        29.6322,
+        76.9785
+      ]
+    },
+    {
+      "startKm": 107.3,
+      "endKm": 108.3,
+      "roadType": "village",
+      "start": [
+        29.6322,
+        76.9785
+      ],
+      "end": [
+        29.6408,
+        76.9814
+      ]
+    },
+    {
+      "startKm": 108.3,
+      "endKm": 109.8,
+      "roadType": "highway",
+      "start": [
+        29.6408,
+        76.9814
+      ],
+      "end": [
+        29.6536,
+        76.986
+      ]
+    },
+    {
+      "startKm": 109.8,
+      "endKm": 115.3,
+      "roadType": "town",
+      "start": [
+        29.6536,
+        76.986
+      ],
+      "end": [
+        29.6861,
+        76.99
+      ]
+    }
+  ]
+}

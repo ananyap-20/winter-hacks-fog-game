@@ -1,0 +1,375 @@
+{
+  "id": "ambala-ludhiana",
+  "name": "Ambala to Ludhiana (NH44)",
+  "lengthKm": 108.1,
+  "source": "OpenStreetMap contributors (route from OSRM, road types from OSM place nodes)",
+  "places": [
+    {
+      "name": "Ambala",
+      "km": 0
+    },
+    {
+      "name": "Rajpura",
+      "km": 22
+    },
+    {
+      "name": "Sirhind",
+      "km": 48.8
+    },
+    {
+      "name": "Mandi Gobindgarh",
+      "km": 57.3
+    },
+    {
+      "name": "Khanna",
+      "km": 66.5
+    },
+    {
+      "name": "Bhamaddi",
+      "km": 74
+    },
+    {
+      "name": "Bija",
+      "km": 78.8
+    },
+    {
+      "name": "Doraha",
+      "km": 87.5
+    },
+    {
+      "name": "Sahnewal",
+      "km": 94.3
+    },
+    {
+      "name": "Ludhiana",
+      "km": 108
+    }
+  ],
+  "stretches": [
+    {
+      "startKm": 0,
+      "endKm": 5.8,
+      "roadType": "town",
+      "start": [
+        30.3781,
+        76.7761
+      ],
+      "end": [
+        30.4013,
+        76.7446
+      ]
+    },
+    {
+      "startKm": 5.8,
+      "endKm": 21.3,
+      "roadType": "highway",
+      "start": [
+        30.4013,
+        76.7446
+      ],
+      "end": [
+        30.4772,
+        76.6094
+      ]
+    },
+    {
+      "startKm": 21.3,
+      "endKm": 22.8,
+      "roadType": "town",
+      "start": [
+        30.4772,
+        76.6094
+      ],
+      "end": [
+        30.4885,
+        76.6025
+      ]
+    },
+    {
+      "startKm": 22.8,
+      "endKm": 29.8,
+      "roadType": "highway",
+      "start": [
+        30.4885,
+        76.6025
+      ],
+      "end": [
+        30.5171,
+        76.5412
+      ]
+    },
+    {
+      "startKm": 29.8,
+      "endKm": 31.5,
+      "roadType": "village",
+      "start": [
+        30.5171,
+        76.5412
+      ],
+      "end": [
+        30.526,
+        76.5261
+      ]
+    },
+    {
+      "startKm": 31.5,
+      "endKm": 32.8,
+      "roadType": "highway",
+      "start": [
+        30.526,
+        76.5261
+      ],
+      "end": [
+        30.5323,
+        76.5152
+      ]
+    },
+    {
+      "startKm": 32.8,
+      "endKm": 33.8,
+      "roadType": "village",
+      "start": [
+        30.5323,
+        76.5152
+      ],
+      "end": [
+        30.5374,
+        76.5066
+      ]
+    },
+    {
+      "startKm": 33.8,
+      "endKm": 40,
+      "roadType": "highway",
+      "start": [
+        30.5374,
+        76.5066
+      ],
+      "end": [
+        30.569,
+        76.4527
+      ]
+    },
+    {
+      "startKm": 40,
+      "endKm": 46.3,
+      "roadType": "village",
+      "start": [
+        30.569,
+        76.4527
+      ],
+      "end": [
+        30.6007,
+        76.3987
+      ]
+    },
+    {
+      "startKm": 46.3,
+      "endKm": 48,
+      "roadType": "highway",
+      "start": [
+        30.6007,
+        76.3987
+      ],
+      "end": [
+        30.6095,
+        76.3836
+      ]
+    },
+    {
+      "startKm": 48,
+      "endKm": 49,
+      "roadType": "village",
+      "start": [
+        30.6095,
+        76.3836
+      ],
+      "end": [
+        30.6146,
+        76.375
+      ]
+    },
+    {
+      "startKm": 49,
+      "endKm": 56,
+      "roadType": "highway",
+      "start": [
+        30.6146,
+        76.375
+      ],
+      "end": [
+        30.6503,
+        76.3147
+      ]
+    },
+    {
+      "startKm": 56,
+      "endKm": 58.5,
+      "roadType": "town",
+      "start": [
+        30.6503,
+        76.3147
+      ],
+      "end": [
+        30.6631,
+        76.2932
+      ]
+    },
+    {
+      "startKm": 58.5,
+      "endKm": 63.5,
+      "roadType": "highway",
+      "start": [
+        30.6631,
+        76.2932
+      ],
+      "end": [
+        30.6885,
+        76.2502
+      ]
+    },
+    {
+      "startKm": 63.5,
+      "endKm": 69.5,
+      "roadType": "town",
+      "start": [
+        30.6885,
+        76.2502
+      ],
+      "end": [
+        30.716,
+        76.1962
+      ]
+    },
+    {
+      "startKm": 69.5,
+      "endKm": 70.5,
+      "roadType": "highway",
+      "start": [
+        30.716,
+        76.1962
+      ],
+      "end": [
+        30.7199,
+        76.1868
+      ]
+    },
+    {
+      "startKm": 70.5,
+      "endKm": 72,
+      "roadType": "village",
+      "start": [
+        30.7199,
+        76.1868
+      ],
+      "end": [
+        30.7258,
+        76.1728
+      ]
+    },
+    {
+      "startKm": 72,
+      "endKm": 77.3,
+      "roadType": "highway",
+      "start": [
+        30.7258,
+        76.1728
+      ],
+      "end": [
+        30.7467,
+        76.1235
+      ]
+    },
+    {
+      "startKm": 77.3,
+      "endKm": 80.3,
+      "roadType": "town",
+      "start": [
+        30.7467,
+        76.1235
+      ],
+      "end": [
+        30.7577,
+        76.0948
+      ]
+    },
+    {
+      "startKm": 80.3,
+      "endKm": 86,
+      "roadType": "highway",
+      "start": [
+        30.7577,
+        76.0948
+      ],
+      "end": [
+        30.7876,
+        76.046
+      ]
+    },
+    {
+      "startKm": 86,
+      "endKm": 88.8,
+      "roadType": "town",
+      "start": [
+        30.7876,
+        76.046
+      ],
+      "end": [
+        30.803,
+        76.0234
+      ]
+    },
+    {
+      "startKm": 88.8,
+      "endKm": 93,
+      "roadType": "highway",
+      "start": [
+        30.803,
+        76.0234
+      ],
+      "end": [
+        30.8264,
+        75.9882
+      ]
+    },
+    {
+      "startKm": 93,
+      "endKm": 96.3,
+      "roadType": "town",
+      "start": [
+        30.8264,
+        75.9882
+      ],
+      "end": [
+        30.8437,
+        75.9609
+      ]
+    },
+    {
+      "startKm": 96.3,
+      "endKm": 106,
+      "roadType": "highway",
+      "start": [
+        30.8437,
+        75.9609
+      ],
+      "end": [
+        30.8912,
+        75.8751
+      ]
+    },
+    {
+      "startKm": 106,
+      "endKm": 108.1,
+      "roadType": "town",
+      "start": [
+        30.8912,
+        75.8751
+      ],
+      "end": [
+        30.901,
+        75.857
+      ]
+    }
+  ]
+}

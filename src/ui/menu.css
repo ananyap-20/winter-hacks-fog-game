@@ -98,6 +98,12 @@ body.in-menu #hint {
   opacity: 1;
 }
 
+#start .briefing .line .source {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #6a6f73;
+}
+
 #start .hint {
   position: fixed;
   bottom: 28px;
@@ -155,4 +161,24 @@ body.in-menu #hint {
 #start {
   overflow-y: auto;
   justify-content: safe center;
+}
+
+/* The planner link and the player's plan, on the title screen */
+#start .link {
+  margin-top: 16px;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: #9ba0a4;
+}
+
+#start .link:hover,
+#start .link:focus-visible {
+  color: #cfd3d6;
+  outline: none;
+}
+
+#start .plan {
+  margin-top: 18px;
+  font-size: 13px;
+  color: #9ba0a4;
 }

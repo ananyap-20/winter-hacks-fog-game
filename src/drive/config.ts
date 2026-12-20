@@ -12,8 +12,8 @@ export const CONFIG = {
       enabled: true,
       min: 0.4, // never go below this
       step: 0.05, // how much to change at a time
-      slowFps: 40, // below this frame rate, lower the resolution
-      fastFps: 56, // above this for a while, raise it again
+      slowFps: 48, // below this frame rate, lower the resolution
+      fastFps: 57, // above this for a while, raise it again
       checkSeconds: 1.5, // how long to watch the frame rate before deciding
       checksBeforeRaise: 3, // how many fast checks in a row before raising
       // A level that was too slow gets another try after this long running smoothly without it,
@@ -28,6 +28,9 @@ export const CONFIG = {
 
   // The fog, once for each beam. `visibility` is the number that matters most for braking.
   fog: {
+    // How many samples along each line of sight the headlight fog takes (the most expensive part of the
+    // frame, for every pixel). Fewer = faster on weak graphics chips, slightly coarser light in the fog.
+    steps: 10,
     low: {
       visibility: 42, // metres. Objects are gone by about here
       color: 0x22262b, // what things fade into

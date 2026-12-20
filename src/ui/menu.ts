@@ -1,5 +1,9 @@
 import "./menu.css";
 import { MENU } from "../story/menu";
+import { getTonight, type Tonight } from "../plan/tonight";
+import { forecastLines } from "../plan/briefing";
+import { loadSession, type PlanSession } from "../plan/session";
+import { setGuess } from "../drive/runLog";
 
 // The start of the game, and the pause screen you get when you press Esc.
 //   about this simulation -> title screen -> "start driving" -> black, a short briefing -> "press S to drive"
@@ -15,11 +19,16 @@ export class Menu {
   private step: Step = "about";
   private started = false; // the drive has begun at least once: Esc now shows the pause screen
   private timers: number[] = [];
+  private tonight: Tonight | null = null; // tonight's forecast, once it has arrived. null until then
 
   constructor(private canvas: HTMLCanvasElement) {
     this.fade.style.cssText =
       "position: fixed; inset: 0; background: #000; pointer-events: none; opacity: 0; z-index: 30;";
     document.body.append(this.fade);
+
+    // Start fetching tonight's forecast now, so it is usually back by the briefing. Never waited for.
+    setGuess(loadSession()?.guessM ?? null); // the planner's guess, for the run summary
+    getTonight().then((t) => (this.tonight = t), () => {});
 
     document.addEventListener("pointerlockchange", () => {
       this.playing = document.pointerLockElement === this.canvas;
@@ -57,12 +66,24 @@ export class Menu {
     this.timers.push(window.setTimeout(fn, seconds * 1000));
   }
 
+  // A touch screen with no mouse: the drive can't be played there
+  private needsLaptop =
+    window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
+
+  private renderNeedsLaptop() {
+    const N = MENU.needsLaptop;
+    const planner = this.make("a", "link", N.planner) as HTMLAnchorElement;
+    planner.href = "./";
+    this.root.replaceChildren(this.make("h1", "headline", N.headline), this.make("p", "description", N.text), planner);
+  }
+
   private render() {
     document.body.classList.toggle("in-menu", !this.playing);
     this.root.style.display = this.playing ? "none" : "flex";
     this.root.classList.toggle("dark", this.step === "about" || this.step === "briefing" || this.step === "ready");
     if (this.playing) return;
 
+    if (this.needsLaptop) return this.renderNeedsLaptop();
     if (this.started) return this.renderPause();
     if (this.step === "about") return this.renderAbout();
     if (this.step === "title") return this.renderTitle();
@@ -75,10 +96,30 @@ export class Menu {
       this.make("h1", "headline", MENU.headline),
       this.make("p", "description", MENU.description),
     ];
+    const plan = loadSession();
+    if (plan) parts.push(this.planSummary(plan));
     const button = this.make("button", "", MENU.start);
     button.addEventListener("click", () => this.startBriefing());
-    parts.push(button, this.controls(), this.make("div", "footer", MENU.footer));
+    // The planner is its own page: it saves the trip and the guess, and links back here
+    const planner = this.make("a", "link", plan ? MENU.changePlan : MENU.plan) as HTMLAnchorElement;
+    planner.href = "./";
+    parts.push(button, planner, this.controls(), this.make("div", "footer", MENU.footer));
     this.root.replaceChildren(...parts);
+  }
+
+  // What the player planned on the planner page, and their guess, which the run is compared with
+  private planSummary(plan: PlanSession) {
+    const route = plan.corridor
+      .split("-")
+      .map((w) => w[0].toUpperCase() + w.slice(1))
+      .join(" to ");
+    const time = new Date(plan.departureISO).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
+    const box = this.make("div", "plan");
+    box.append(this.make("div", "", MENU.yourPlan.replace("{route}", route).replace("{time}", time)));
+    if (plan.guessM !== null) {
+      box.append(this.make("div", "", MENU.yourGuess.replace("{m}", String(plan.guessM)).replace("{kmh}", String(plan.guessSpeedKmh))));
+    }
+    return box;
   }
 
   // What the simulation is for, and a few facts about the roads it's set on
@@ -127,14 +168,24 @@ export class Menu {
     const box = this.make("div", "briefing");
     this.root.replaceChildren(box);
     MENU.briefing.forEach((line, i) => {
-      const p = this.make("p", "line", line);
+      const p = this.make("p", line === "{forecast}" ? "line forecast" : "line", line === "{forecast}" ? "" : line);
       box.append(p);
-      this.later(MENU.briefingFirst + i * MENU.briefingEach, () => p.classList.add("shown"));
+      this.later(MENU.briefingFirst + i * MENU.briefingEach, () => {
+        if (line === "{forecast}") this.showForecast(p); // uses whatever has arrived by now, else the fallback
+        p.classList.add("shown");
+      });
     });
     const skip = this.make("div", "hint", MENU.skipHint);
     skip.id = "skip-hint";
     this.root.append(skip);
     this.later(MENU.briefingFirst + MENU.briefing.length * MENU.briefingEach + MENU.briefingHold, () => this.ready());
+  }
+
+  // Fills the forecast line (and, for a real forecast, the small source line under it)
+  private showForecast(p: HTMLElement) {
+    const { line, source } = forecastLines(this.tonight);
+    p.textContent = line;
+    if (source && !p.querySelector(".source")) p.append(this.make("div", "source", source));
   }
 
   // The last screen before the drive, under the briefing: S, Enter or the button locks the mouse and
@@ -144,6 +195,8 @@ export class Menu {
     this.timers.forEach(clearTimeout);
     this.timers = [];
     this.step = "ready";
+    const forecast = this.root.querySelector<HTMLElement>(".line.forecast");
+    if (forecast && !forecast.textContent) this.showForecast(forecast); // skipped before its turn
     this.root.querySelectorAll(".line").forEach((p) => p.classList.add("shown"));
     this.root.querySelector("#skip-hint")?.remove();
     const button = this.make("button", "", MENU.drive);

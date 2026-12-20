@@ -40,6 +40,7 @@ export class Ending {
     document.body.append(this.text, this.again);
     window.addEventListener("keydown", (e) => {
       if (this.active && this.t > CONFIG.ending.againAfter && e.code === "Space") window.location.reload();
+      if (this.active && this.t > CONFIG.ending.againAfter && e.code === "KeyP") window.location.href = "./";
     });
     window.addEventListener("resize", () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;

@@ -1,5 +1,12 @@
 // All the words on the start menu and the pause screen. Change them freely.
 export const MENU = {
+  // Shown instead of the game on a phone or tablet: it needs a keyboard and a mouse
+  needsLaptop: {
+    headline: "This one needs a laptop.",
+    text: "The drive uses the keyboard (W, S, L, F, H, C, A, D) and the mouse, and sounds best with headphones. Open this page on a laptop to drive it.",
+    planner: "plan a trip here instead",
+  },
+
   // The first screen: what this is and why it exists, before the title
   about: {
     label: "about this simulation",
@@ -24,14 +31,29 @@ export const MENU = {
   description:
     "A short game about driving at night in winter fog, and the few seconds you get when something appears in front of you. Every danger in it is real.",
   start: "start driving",
+  plan: "back to the planner", // the front page: a trip, a departure time, a guess of your stopping distance
+  // Shown on the title screen when the player has planned a trip. {route} and {time} are filled in.
+  yourPlan: "your plan: {route}, leaving {time}",
+  yourGuess: "you guessed {m} m to stop from {kmh} km/h",
+  changePlan: "change plan",
   footer: "best with headphones",
 
   // After "start driving": black, then these lines one at a time, then the button to drive
+  // The middle line is the forecast: see `forecast` below. It is filled in when it fades in, so a slow
+  // network never holds the briefing up.
   briefing: [
     "Delhi to Karnal, on NH-44.",
-    "Saturday, 11:10 at night. Dense fog on the highway.",
-    "Visibility is under 60 metres.",
+    "{forecast}",
+    "Saturday, 11:10 at night.",
   ],
+  forecast: {
+    lead: "Forecast tonight: visibility", // + "150 m near Panipat, 80 m near Karnal."
+    part: "{m} m near {place}",
+    clearFromM: 1000, // at or above this the night counts as clear
+    clear: "Clear tonight. This is what a foggy night on this road looks like.",
+    fallback: "A typical December night: visibility under 60 metres.", // no real forecast: don't call it tonight's
+    source: "Weather data by Open-Meteo.com, via our AWS backend",
+  },
   briefingFirst: 0.8, // seconds before the first line
   briefingEach: 1.6, // seconds between lines
   briefingHold: 1.4, // after the last line, before the button to drive

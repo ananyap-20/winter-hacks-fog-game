@@ -14,9 +14,10 @@ export type RoadCondition = "dry" | "wet";
 
 // Where a number comes from, for the fidelity ledger.
 //   standard      from a published standard (IRC 66-1976, the 2018 MoRTH speed limits)
+//   data          taken from a named dataset: a weather forecast, a map. Real, but only as good as its source
 //   player        supplied by the player, e.g. their own reaction time
 //   illustrative  our own simplification. Say so on screen
-export type Provenance = "standard" | "player" | "illustrative";
+export type Provenance = "standard" | "data" | "player" | "illustrative";
 
 // One line in the fidelity ledger: a thing the plan assumes, and how far to trust it.
 export interface Assumption {
@@ -39,11 +40,18 @@ export interface CorridorStretch {
   end: LatLon;
 }
 
+// A named city or town the route passes through, for "near Panipat" in words.
+export interface CorridorPlace {
+  name: string;
+  km: number; // where along the route it is closest
+}
+
 export interface Corridor {
   id: string; // e.g. "delhi-karnal"
   name: string;
   lengthKm: number;
   source: string; // where the geometry came from, e.g. "OpenStreetMap contributors"
+  places?: CorridorPlace[]; // sorted by km. Optional so older data still fits
   stretches: CorridorStretch[]; // sorted by startKm, no gaps
 }
 
